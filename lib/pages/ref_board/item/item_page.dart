@@ -205,11 +205,30 @@ class _Viewer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (item.kind != 'image' || item.blobHash == null) {
-      return Center(
-        child: Icon(
-          item.kind == 'link' ? Icons.link : Icons.notes,
-          size: 64,
-          color: Colors.white24,
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 400, vertical: 80),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  item.kind == 'link' ? Icons.link : Icons.notes,
+                  size: 50,
+                  color: Colors.white24,
+                ),
+                // if (item.title != null) Text(item.title!)
+                Text(
+                  item.title ?? 'My Note Title',
+                  style: TextStyle(fontSize: 20),
+                )
+              ],
+            ),
+            if (item.bodyText != null) Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Text(item.bodyText!),
+            )
+          ],
         ),
       );
     }

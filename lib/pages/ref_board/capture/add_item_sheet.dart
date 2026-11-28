@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/Widgets/snack_bars.dart';
 import 'package:photo_sync/pages/ref_board/insta_frame_capture/capture_screen.dart';
-import 'package:photo_sync/pages/ref_board/insta_frame_capture/frame_saver.dart';
+import 'package:photo_sync/services/insta_frame_capture/frame_saver.dart';
 
 import '../../../provider/ref_providers.dart';
 

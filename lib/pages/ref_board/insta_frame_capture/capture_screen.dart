@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:photo_sync/pages/ref_board/insta_frame_capture/frame_extractor.dart';
-import 'package:photo_sync/pages/ref_board/insta_frame_capture/model.dart';
-import 'package:photo_sync/pages/ref_board/insta_frame_capture/settings.dart';
+import 'package:photo_sync/services/insta_frame_capture/frame_extractor.dart';
+import 'package:photo_sync/models/video_resolver_models.dart';
+import 'package:photo_sync/provider/server_resolver_provider.dart';
 
 class CapturedFrame {
   CapturedFrame(this.file, this.position);
