@@ -4,7 +4,7 @@ import 'package:photo_sync/models/app_settings_models.dart';
 import 'package:photo_sync/models/blob_store.dart';
 import 'package:photo_sync/models/db/ref_dao.dart';
 import 'package:photo_sync/pages/ref_board/insta_frame_capture/capture_screen.dart';
-import 'package:photo_sync/pages/ref_board/insta_frame_capture/model.dart';
+import 'package:photo_sync/models/video_resolver_models.dart';
 import 'package:photo_sync/provider/ref_providers.dart';
 import 'package:uuid/uuid.dart';
 
@@ -43,6 +43,6 @@ class FrameSaver {
 }
 
 final frameSaverProvider = Provider((ref) => FrameSaver(
-      ref.read(refDaoProvider),
-      BlobStore.open,
-    ));
+  ref.read(refDaoProvider),
+  BlobStore.open,
+));
