@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/Widgets/Side_Panels/photo_info_panel.dart';
 import 'package:photo_sync/models/app_settings_models.dart';
+import 'package:photo_sync/pages/ref_board/item/note_page.dart';
 import '../../../provider/ref_providers.dart';
 import 'guide_painter.dart';
 
@@ -205,31 +207,10 @@ class _Viewer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (item.kind != 'image' || item.blobHash == null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 400, vertical: 80),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  item.kind == 'link' ? Icons.link : Icons.notes,
-                  size: 50,
-                  color: Colors.white24,
-                ),
-                // if (item.title != null) Text(item.title!)
-                Text(
-                  item.title ?? 'My Note Title',
-                  style: TextStyle(fontSize: 20),
-                )
-              ],
-            ),
-            if (item.bodyText != null) Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: Text(item.bodyText!),
-            )
-          ],
-        ),
+      return EditableItemPage(
+        item: item,
+        onBodyChanged: (value)=>ref.read(refDaoProvider).updateItem(item.id, RefItemsCompanion(bodyText: Value(value))),
+        onTitleChanged: (value)=>ref.read(refDaoProvider).updateItem(item.id, RefItemsCompanion(title: Value(value))),
       );
     }
     final blobs = ref.watch(refBlobStoreProvider);
@@ -252,7 +233,7 @@ class _Viewer extends ConsumerWidget {
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => const Center(
                   child: Text(
-                    'This image format can’t be previewed here.',
+                    "This image format can't be previewed here.",
                     style: TextStyle(color: Colors.white54),
                   ),
                 ),

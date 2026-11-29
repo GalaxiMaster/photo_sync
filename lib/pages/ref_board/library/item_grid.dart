@@ -75,7 +75,20 @@ class RefItemTile extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(isLink ? Icons.link : Icons.notes, size: 18, color: Colors.white54),
+            Row(
+              spacing: 8,
+              children: [
+                Icon(isLink ? Icons.link : Icons.notes, size: 18, color: Colors.white54),
+                if (item.title != null) Expanded(
+                  child: Text(
+                    item.title!,
+                    style: TextStyle(
+                      fontSize: 18
+                    ),
+                  ),
+                )
+              ],
+            ),
             const SizedBox(height: 8),
             Expanded(
               child: Text(

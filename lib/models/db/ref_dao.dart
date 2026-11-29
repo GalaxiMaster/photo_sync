@@ -32,6 +32,8 @@ class RefDao extends DatabaseAccessor<AppDatabase> with _$RefDaoMixin {
       RefItemsCompanion(deletedAt: Value(now), updatedAt: Value(now)),
     );
   }
+  Future<int> updateItem(String id, RefItemsCompanion changes) =>
+    (update(refItems)..where((t) => t.id.equals(id))).write(changes.copyWith(updatedAt: Value(DateTime.now())));
 
   // Notes
   Stream<RefNote?> watchNote(String itemId) =>
