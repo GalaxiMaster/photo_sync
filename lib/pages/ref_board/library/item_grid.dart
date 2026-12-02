@@ -4,6 +4,8 @@ import 'package:photo_sync/models/app_settings_models.dart';
 import 'package:photo_sync/pages/gallary_screen.dart';
 import 'package:photo_sync/provider/body_provider.dart';
 import 'package:photo_sync/provider/selection_provider.dart';
+import 'package:photo_sync/services/ml.dart';
+import 'package:photo_sync/services/ml_feedback.dart';
 
 import '../../../provider/ref_providers.dart';
 import '../item/item_page.dart';
@@ -23,6 +25,7 @@ class RefItemGridState extends ConsumerState<RefItemGrid> {
   @override
   Widget build(BuildContext context) {
     final selection = ref.read(selectionProvider(AppBody.photoRefHome));
+    final label = ref.watch(searchLabelProvider);
 
     return GridView.builder(
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -33,16 +36,22 @@ class RefItemGridState extends ConsumerState<RefItemGrid> {
       itemCount: widget.items.length,
       itemBuilder: (_, i)  {
         final item = widget.items[i];
-        return TileShell(
-          isSelected: selection.contains(item.id),
-          inSelectionMode: selection.isNotEmpty,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => ItemPage(id: item.id)),
+        debugPrint(label);
+        return GestureDetector(
+          onSecondaryTapDown: label == null
+              ? null
+              : (d) => showFeedbackMenu(context, ref, item, label, d.globalPosition), // right-click
+          child: TileShell(
+            isSelected: selection.contains(item.id),
+            inSelectionMode: selection.isNotEmpty,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => ItemPage(id: item.id)),
+            ),
+            onToggleSelect: (){
+              ref.read(selectionProvider(AppBody.photoRefHome).notifier).toggle(item.id);
+            },
+            child: RefItemTile(key: ValueKey(item.id), item: item)
           ),
-          onToggleSelect: (){
-            ref.read(selectionProvider(AppBody.photoRefHome).notifier).toggle(item.id);
-          },
-          child: RefItemTile(key: ValueKey(item.id), item: item)
         );
       }
     );

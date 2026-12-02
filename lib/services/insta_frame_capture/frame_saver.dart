@@ -15,7 +15,7 @@ class FrameSaver {
   final _uuid = const Uuid();
 
   Future<void> save(
-      ResolvedVideo video, String url, List<CapturedFrame> frames) async {
+      Resolved media, String url, List<CapturedFrame> frames) async {
     final store = await openBlobStore();
 
     final stored = <StoredImage>[];
@@ -35,7 +35,7 @@ class FrameSaver {
           width: Value(s.width),
           height: Value(s.height),
           sourceUrl: Value(url),
-          sourceTimestampMs: Value(frames[i].position.inMilliseconds),
+          sourceTimestampMs: Value(frames[i].position?.inMilliseconds),
         ));
       }
     });

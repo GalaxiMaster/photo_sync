@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/Widgets/snack_bars.dart';
 import 'package:photo_sync/provider/ref_providers.dart';
 import 'package:photo_sync/pages/ref_board/library/item_grid.dart';
+import 'package:photo_sync/services/ml.dart';
 
 /// Reference library. Search comes from the shared top bar (refQueryProvider),
 /// so there is no separate search page. Place it inside an Expanded in home.dart.
@@ -19,6 +20,7 @@ class LibraryPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final items = ref.watch(refItemsProvider);
     final searching = ref.watch(refQueryProvider).isNotEmpty;
+    final query = ref.watch(searchQueryProvider);
 
     final Widget body = Expanded(
       child: items.when(
@@ -28,7 +30,11 @@ class LibraryPage extends ConsumerWidget {
           child: Text('Could not load library: $e',
               style: const TextStyle(color: Colors.white54)),
         ),
-        data: (list) => list.isEmpty
+        data: (list) { 
+          final usedItems = query.isEmpty
+            ? list
+            : ref.watch(searchResultsProvider);
+          return list.isEmpty
             ? Center(
                 child: Text(
                   searching
@@ -37,7 +43,8 @@ class LibraryPage extends ConsumerWidget {
                   style: const TextStyle(color: Colors.white54),
                 ),
               )
-            : RefItemGrid(items: list),
+            : RefItemGrid(items: usedItems);
+        }
       ),
     );
 
