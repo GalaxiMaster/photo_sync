@@ -59,3 +59,28 @@ Future<void> cropItem(BuildContext context, WidgetRef ref, RefItem item) async {
     showErrorSnackbar('Crop failed: $e');
   }
 }
+
+Future<void> syncCrops(Ref ref, String targetId, List<String> itemIds, {required void Function(int, int) onProgress}) async {
+  try {
+    final target = (await ref.read(refDaoProvider).itemsByIds([targetId])).first;
+    final items = (await ref.read(refDaoProvider).itemsByIds(itemIds)).toList();
+
+    final hash = items.first.originalHash ?? items.first.blobHash;
+    if (items.every((item) => item.kind != 'image') || hash == null) throw Exception ('No valid image items to sync');
+
+    final spec = specOf(target);
+    if (spec == null) return;
+    await (await ref.read(cropServiceProvider.future)).applyToMany(
+      items, 
+      spec,
+      onProgress: (done, total) => onProgress(done, total),
+    );
+
+    _syncSoon(ref.read(syncServiceProvider.future)); // helper from the feedback step
+    showSuccessSnackbar('Crop applied');
+  } on StateError catch (e) {
+    showErrorSnackbar('Crop failed, target item not found: $e');
+  } catch (e) {
+    showErrorSnackbar('Crop failed: $e');
+  }
+}

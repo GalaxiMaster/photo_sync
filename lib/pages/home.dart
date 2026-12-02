@@ -13,6 +13,7 @@ import 'package:photo_sync/pages/ref_board/capture/add_item_sheet.dart';
 import 'package:photo_sync/pages/ref_board/library/library_page.dart';
 import 'package:photo_sync/pages/tags_screen.dart';
 import 'package:photo_sync/provider/body_provider.dart';
+import 'package:photo_sync/provider/crop_sync_provider.dart';
 import 'package:photo_sync/provider/ref_providers.dart';
 import 'package:photo_sync/provider/selection_provider.dart';
 import 'package:photo_sync/services/api_service.dart';
@@ -316,6 +317,8 @@ class PhotoRefSelectBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cropSync = ref.watch(cropSyncProvider);
+
     return Row(
       children: [
         IconButton(
@@ -329,6 +332,88 @@ class PhotoRefSelectBar extends StatelessWidget {
           style: const TextStyle(color: Colors.white70, fontSize: 14),
         ),
         const Spacer(),
+        IconButton(
+          onPressed: () async {
+            try {
+              
+            } catch (e) {
+              if (!context.mounted) return;
+              showErrorSnackbar('Failed to delete selected items. Please try again:\n$e');
+            }
+          },
+          visualDensity: VisualDensity.compact,
+          iconSize: iconSize,
+          tooltip: 'Add tags',
+          icon: const Icon(Icons.label_outlined, color: Colors.white),
+        ),
+        IconButton(
+          onPressed: () async {
+            if (cropSync == CropSyncStatus.crop) {
+              if (selection.length > 1) return; // buttons gonna be greyed out anyway
+              ref.read(cropSyncProvider.notifier).select(selection.first);
+            }else if (cropSync == CropSyncStatus.sync) {
+              ref.read(cropSyncProvider.notifier).setWorking(selection.toList());
+            } else if (cropSync == CropSyncStatus.working) {
+              ref.read(cropSyncProvider.notifier).cancel();
+            }
+            
+            ref.read(selectionProvider(selectionScope).notifier).clear();
+            showPersistentBanner(
+              'Crop sync active: select other photos to sync the selected items crop to',
+              tailing: TextButton(
+                onPressed: () {
+                  hidePersistentBanner();
+                  ref.read(cropSyncProvider.notifier).cancel();
+                },
+                child: const Text(
+                  'CANCEL',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            );
+          },
+          visualDensity: VisualDensity.compact,
+          iconSize: iconSize,
+          tooltip: 'Sync crops',
+          icon: SizedBox(
+            width: 28,
+            height: 28,
+            child: Stack(
+              children: [
+                Align(
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.crop, size: 24,
+                    color: cropSync == CropSyncStatus.crop && selection.length > 1 ? Colors.grey : Colors.white,
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  bottom: 0,
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF1A1A1A),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      switch (cropSync) {
+                        CropSyncStatus.crop => Icons.add,
+                        CropSyncStatus.sync => Icons.sync,
+                        CropSyncStatus.working => Icons.cancel_outlined,
+                      },
+                      size: 14,
+                      color: cropSync == CropSyncStatus.crop && selection.length > 1 ? Colors.grey : Colors.white,
+                    
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
         IconButton(
           key: deleteKey,
           onPressed: () async {
@@ -355,6 +440,7 @@ class PhotoRefSelectBar extends StatelessWidget {
           },
           visualDensity: VisualDensity.compact,
           iconSize: iconSize,
+          tooltip: 'Delete',
           icon: const Icon(Icons.delete_outline, color: Colors.white),
         ),
       ],
