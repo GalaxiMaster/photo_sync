@@ -18,6 +18,10 @@ import 'package:intl/intl.dart';
 import 'package:photo_sync/provider/people_provider.dart';
 import 'package:photo_sync/provider/tag_provider.dart';
 import 'package:photo_sync/services/api_service.dart';
+import 'package:photo_sync/services/ml.dart';
+import 'package:photo_sync/services/ml_feedback.dart';
+
+part 'photo_ref_info_panel.dart';
 
 final _placeNameProvider = FutureProvider.family<String?, (double, double)>((
   ref,
@@ -182,7 +186,7 @@ class _InfoPanelState extends ConsumerState<InfoPanel> {
           height: constraints.hasBoundedHeight
               ? constraints.maxHeight
               : MediaQuery.sizeOf(context).height,
-          child: _ReferenceInfoView(
+          child: ReferenceInfoView(
             item: referenceItem,
             onClose: widget.onClose!,
             noteController: _noteController,
@@ -631,183 +635,105 @@ Widget _infoColumn(BuildContext context, List<String> lines) {
   );
 }
 
-class _ReferenceInfoView extends ConsumerWidget {
-  final RefItem item;
-  final VoidCallback onClose;
-  final TextEditingController noteController;
-  final TextEditingController tagController;
-  final ValueChanged<String> onNoteChanged;
-  final Future<void> Function(String) onAddTag;
-  final Future<void> Function(String) onRemoveTag;
-
-  const _ReferenceInfoView({
-    required this.item,
-    required this.onClose,
-    required this.noteController,
-    required this.tagController,
-    required this.onNoteChanged,
-    required this.onAddTag,
-    required this.onRemoveTag,
+class PeopleListPanel extends ConsumerWidget {
+  final ImageAsset asset;
+  final VoidCallback onBack;
+  final AssetFace? face;
+  const PeopleListPanel({
+    super.key,
+    required this.asset,
+    required this.onBack,
+    required this.face,
   });
-
-  Future<void> _promptAddTag(BuildContext context) async {
-    tagController.clear();
-    final tag = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color.fromRGBO(19, 19, 20, 1),
-        title: const Text('Add tag'),
-        content: TextField(
-          controller: tagController,
-          autofocus: true,
-          style: const TextStyle(color: Colors.white),
-          decoration: _referenceInputDecoration('Tag name'),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(tagController.text),
-            child: const Text('Add'),
-          ),
-        ],
-      ),
-    );
-    if (tag != null && context.mounted) await onAddTag(tag);
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tags = ref.watch(refItemTagsProvider(item.id));
-    final note = ref.watch(refNoteProvider(item.id));
-
-    return Container(
-      color: const Color.fromRGBO(19, 19, 20, 1),
-      padding: const EdgeInsets.all(8),
-      width: 400,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final peopleAsync = ref.watch(peopleStoreProvider);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          spacing: 10,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              spacing: 10,
-              children: [
-                IconButton(
-                  onPressed: onClose,
-                  mouseCursor: SystemMouseCursors.click,
-                  icon: const Icon(Icons.close),
+            IconButton(onPressed: onBack, icon: const Icon(Icons.arrow_back)),
+            Text('Edit People', style: TextStyle(fontSize: 24)),
+          ],
+        ),
+        Expanded(
+          child: peopleAsync.when(
+            data: (people) {
+              return GridView.builder(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  childAspectRatio: .9,
                 ),
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 4),
-                  child: Text('Info', style: TextStyle(fontSize: 24)),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text('Details'),
-                  if (item.sourceUrl != null) ...[
-                    _infoBox(
-                      leadingIcon: Icons.link,
-                      centerContent: SelectableText(
-                        item.sourceUrl!,
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                    ),
-                  ],
-                  if (item.bodyText != null) ...[
-                    _infoBox(
-                      leadingIcon: Icons.notes,
-                      centerContent: SelectableText(item.bodyText!),
-                    ),
-                  ],
-                  _infoBox(
-                    leadingIcon: Icons.image_outlined,
-                    centerContent: _infoColumn(context, [
-                      item.itemType ?? item.kind,
-                      if (item.mime != null) item.mime!,
-                      if (item.width != null && item.height != null)
-                        '${item.width} × ${item.height}',
-                      'Added ${item.createdAt.toLocal().toString().split(' ').first}',
-                      if (item.syncState == 'local_only') 'Not synced yet',
-                    ]),
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('Tags'),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      ...tags.when(
-                        data: (items) => items
-                            .map(
-                              (tag) => Chip(
-                                label: Text(tag.name),
-                                onDeleted: () => onRemoveTag(tag.id),
-                              ),
-                            )
-                            .toList(),
-                        loading: () => [const CircularProgressIndicator()],
-                        error: (error, _) => [
-                          Text(
-                            'Could not load tags: $error',
-                            style: const TextStyle(color: Colors.white54),
+                itemCount: people.length,
+                itemBuilder: (context, index) {
+                  final person = people[index];
+                  return GestureDetector(
+                    onTap: () {
+                      if (face == null) return;
+                      ref
+                          .read(galleryBucketProvider.notifier)
+                          .reAssignFace(
+                            assetId: asset.id,
+                            face: face!,
+                            newPersonId: person.id,
+                          );
+                      onBack();
+                    },
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 90,
+                          height: 90,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHighest,
                           ),
-                        ],
-                      ),
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () => _promptAddTag(context),
-                          borderRadius: BorderRadius.circular(10),
-                          child: const Padding(
-                            padding: EdgeInsets.all(8),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 10,
-                              children: [
-                                Icon(Icons.sell_outlined, size: 20),
-                                Text('Add tag', style: TextStyle(fontSize: 16)),
-                              ],
+                          child: ClipOval(
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: CachedNetworkImage(
+                                imageUrl: person.thumbnailUrl(
+                                  ImmichConfig.baseUrl,
+                                ),
+                                httpHeaders: {'x-api-key': ImmichConfig.apiKey},
+                                fit: BoxFit.contain,
+                                placeholder: (context, url) => const Padding(
+                                  padding: EdgeInsets.all(16.0),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                ),
+                                errorWidget: (context, url, error) => Center(
+                                  child: Icon(
+                                    Icons.error_outline,
+                                    color: Theme.of(context).colorScheme.error,
+                                    size: 24,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('Notes'),
-                  if (note.hasError) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      'Could not load note: ${note.error}',
-                      style: const TextStyle(color: Colors.white54),
+                        MouseRegion(
+                          cursor: SystemMouseCursors.click,
+                          child: Text(person.name),
+                        ),
+                      ],
                     ),
-                  ],
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: noteController,
-                    minLines: 5,
-                    maxLines: 14,
-                    onChanged: onNoteChanged,
-                    decoration: _referenceInputDecoration(
-                      'Why you saved this, what to study…',
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+                  );
+                },
+              );
+            },
+            error: (error, stack) => const SizedBox.shrink(),
+            loading: () => const CircularProgressIndicator(),
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -906,109 +832,6 @@ class EditPeoplePanel extends ConsumerWidget {
                 loading: () => const SizedBox.shrink(),
               );
             },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class PeopleListPanel extends ConsumerWidget {
-  final ImageAsset asset;
-  final VoidCallback onBack;
-  final AssetFace? face;
-  const PeopleListPanel({
-    super.key,
-    required this.asset,
-    required this.onBack,
-    required this.face,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final peopleAsync = ref.watch(peopleStoreProvider);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          spacing: 10,
-          children: [
-            IconButton(onPressed: onBack, icon: const Icon(Icons.arrow_back)),
-            Text('Edit People', style: TextStyle(fontSize: 24)),
-          ],
-        ),
-        Expanded(
-          child: peopleAsync.when(
-            data: (people) {
-              return GridView.builder(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  childAspectRatio: .9,
-                ),
-                itemCount: people.length,
-                itemBuilder: (context, index) {
-                  final person = people[index];
-                  return GestureDetector(
-                    onTap: () {
-                      if (face == null) return;
-                      ref
-                          .read(galleryBucketProvider.notifier)
-                          .reAssignFace(
-                            assetId: asset.id,
-                            face: face!,
-                            newPersonId: person.id,
-                          );
-                      onBack();
-                    },
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 90,
-                          height: 90,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerHighest,
-                          ),
-                          child: ClipOval(
-                            child: MouseRegion(
-                              cursor: SystemMouseCursors.click,
-                              child: CachedNetworkImage(
-                                imageUrl: person.thumbnailUrl(
-                                  ImmichConfig.baseUrl,
-                                ),
-                                httpHeaders: {'x-api-key': ImmichConfig.apiKey},
-                                fit: BoxFit.contain,
-                                placeholder: (context, url) => const Padding(
-                                  padding: EdgeInsets.all(16.0),
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                                errorWidget: (context, url, error) => Center(
-                                  child: Icon(
-                                    Icons.error_outline,
-                                    color: Theme.of(context).colorScheme.error,
-                                    size: 24,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        MouseRegion(
-                          cursor: SystemMouseCursors.click,
-                          child: Text(person.name),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              );
-            },
-            error: (error, stack) => const SizedBox.shrink(),
-            loading: () => const CircularProgressIndicator(),
           ),
         ),
       ],

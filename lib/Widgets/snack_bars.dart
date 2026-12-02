@@ -52,7 +52,7 @@ void showErrorSnackbar(String errorMessage) {
   });
 }
 
-void showSuccessSnackbar(String message) {
+void showSuccessSnackbar(String message, {SnackBarAction? action}) {
   final messenger = scaffoldMessengerKey.currentState;
   if (messenger == null) return;
 
@@ -78,7 +78,7 @@ void showSuccessSnackbar(String message) {
       width: 900,
       duration: const Duration(seconds: 3),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      action: SnackBarAction(
+      action: action ?? SnackBarAction(
         label: 'DISMISS',
         textColor: Colors.white,
         onPressed: () => messenger.hideCurrentSnackBar(),
