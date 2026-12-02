@@ -51,8 +51,9 @@ Future<void> showAddItemSheet(BuildContext context, WidgetRef ref) {
                 if (saved != null && context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added $saved frames')));
                 }
+              } else {
+                await capture.addLink(url);
               }
-              await capture.addLink(url);
             }
           },
         ),
