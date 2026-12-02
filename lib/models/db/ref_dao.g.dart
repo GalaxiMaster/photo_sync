@@ -10,6 +10,7 @@ mixin _$RefDaoMixin on DatabaseAccessor<AppDatabase> {
   $RefNotesTable get refNotes => attachedDatabase.refNotes;
   $RefAnnotationsTable get refAnnotations => attachedDatabase.refAnnotations;
   $RefBoardsTable get refBoards => attachedDatabase.refBoards;
+  $RefFeedbackTable get refFeedback => attachedDatabase.refFeedback;
   RefDaoManager get managers => RefDaoManager(this);
 }
 
@@ -31,4 +32,6 @@ class RefDaoManager {
       );
   $$RefBoardsTableTableManager get refBoards =>
       $$RefBoardsTableTableManager(_db.attachedDatabase, _db.refBoards);
+  $$RefFeedbackTableTableManager get refFeedback =>
+      $$RefFeedbackTableTableManager(_db.attachedDatabase, _db.refFeedback);
 }

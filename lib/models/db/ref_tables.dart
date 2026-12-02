@@ -32,6 +32,8 @@ class RefTags extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().unique()();
   TextColumn get source => text().withDefault(const Constant('user'))(); // user | ai
+  TextColumn get syncState => text().withDefault(const Constant('dirty'))();
+  DateTimeColumn get updatedAt => dateTime().withDefault(Constant(DateTime.fromMillisecondsSinceEpoch(0)))();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -41,6 +43,9 @@ class RefTags extends Table {
 class RefItemTags extends Table {
   TextColumn get itemId => text().references(RefItems, #id)();
   TextColumn get tagId => text().references(RefTags, #id)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(Constant(DateTime.fromMillisecondsSinceEpoch(0)))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  TextColumn get syncState => text().withDefault(const Constant('dirty'))();
 
   @override
   Set<Column> get primaryKey => {itemId, tagId};
@@ -51,6 +56,7 @@ class RefNotes extends Table {
   TextColumn get itemId => text().references(RefItems, #id)();
   TextColumn get markdown => text().withDefault(const Constant(''))();
   DateTimeColumn get updatedAt => dateTime()();
+  TextColumn get syncState => text().withDefault(const Constant('dirty'))();
 
   @override
   Set<Column> get primaryKey => {itemId};
@@ -62,6 +68,7 @@ class RefAnnotations extends Table {
   TextColumn get itemId => text().references(RefItems, #id)();
   TextColumn get shapesJson => text().withDefault(const Constant('[]'))();
   DateTimeColumn get updatedAt => dateTime()();
+  TextColumn get syncState => text().withDefault(const Constant('dirty'))();
 
   @override
   Set<Column> get primaryKey => {itemId};
@@ -77,7 +84,29 @@ class RefBoards extends Table {
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
+  TextColumn get syncState => text().withDefault(const Constant('dirty'))();
 
   @override
   Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('SyncMetaRow')
+class SyncMeta extends Table {
+  TextColumn get metaKey => text()();
+  TextColumn get metaValue => text()();
+  @override
+  Set<Column> get primaryKey => {metaKey};
+}
+
+@DataClassName('RefFeedbackRow')
+class RefFeedback extends Table {
+  TextColumn get itemId => text().references(RefItems, #id)();
+  TextColumn get label => text()();
+  IntColumn get verdict => integer()(); // 1 = yes, -1 = no
+  DateTimeColumn get updatedAt => dateTime()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  TextColumn get syncState => text().withDefault(const Constant('dirty'))();
+
+  @override
+  Set<Column> get primaryKey => {itemId, label};
 }

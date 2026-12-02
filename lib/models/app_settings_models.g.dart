@@ -1197,8 +1197,38 @@ class $RefTagsTable extends RefTags with TableInfo<$RefTagsTable, RefTag> {
     requiredDuringInsert: false,
     defaultValue: const Constant('user'),
   );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, source];
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('dirty'),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: Constant(DateTime.fromMillisecondsSinceEpoch(0)),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    source,
+    syncState,
+    updatedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1230,6 +1260,18 @@ class $RefTagsTable extends RefTags with TableInfo<$RefTagsTable, RefTag> {
         source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
       );
     }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -1251,6 +1293,14 @@ class $RefTagsTable extends RefTags with TableInfo<$RefTagsTable, RefTag> {
         DriftSqlType.string,
         data['${effectivePrefix}source'],
       )!,
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -1264,13 +1314,23 @@ class RefTag extends DataClass implements Insertable<RefTag> {
   final String id;
   final String name;
   final String source;
-  const RefTag({required this.id, required this.name, required this.source});
+  final String syncState;
+  final DateTime updatedAt;
+  const RefTag({
+    required this.id,
+    required this.name,
+    required this.source,
+    required this.syncState,
+    required this.updatedAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['source'] = Variable<String>(source);
+    map['sync_state'] = Variable<String>(syncState);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -1279,6 +1339,8 @@ class RefTag extends DataClass implements Insertable<RefTag> {
       id: Value(id),
       name: Value(name),
       source: Value(source),
+      syncState: Value(syncState),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -1291,6 +1353,8 @@ class RefTag extends DataClass implements Insertable<RefTag> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       source: serializer.fromJson<String>(json['source']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -1300,19 +1364,31 @@ class RefTag extends DataClass implements Insertable<RefTag> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'source': serializer.toJson<String>(source),
+      'syncState': serializer.toJson<String>(syncState),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
-  RefTag copyWith({String? id, String? name, String? source}) => RefTag(
+  RefTag copyWith({
+    String? id,
+    String? name,
+    String? source,
+    String? syncState,
+    DateTime? updatedAt,
+  }) => RefTag(
     id: id ?? this.id,
     name: name ?? this.name,
     source: source ?? this.source,
+    syncState: syncState ?? this.syncState,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   RefTag copyWithCompanion(RefTagsCompanion data) {
     return RefTag(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       source: data.source.present ? data.source.value : this.source,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -1321,37 +1397,47 @@ class RefTag extends DataClass implements Insertable<RefTag> {
     return (StringBuffer('RefTag(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('source: $source')
+          ..write('source: $source, ')
+          ..write('syncState: $syncState, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, source);
+  int get hashCode => Object.hash(id, name, source, syncState, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RefTag &&
           other.id == this.id &&
           other.name == this.name &&
-          other.source == this.source);
+          other.source == this.source &&
+          other.syncState == this.syncState &&
+          other.updatedAt == this.updatedAt);
 }
 
 class RefTagsCompanion extends UpdateCompanion<RefTag> {
   final Value<String> id;
   final Value<String> name;
   final Value<String> source;
+  final Value<String> syncState;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const RefTagsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.source = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RefTagsCompanion.insert({
     required String id,
     required String name,
     this.source = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -1359,12 +1445,16 @@ class RefTagsCompanion extends UpdateCompanion<RefTag> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? source,
+    Expression<String>? syncState,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (source != null) 'source': source,
+      if (syncState != null) 'sync_state': syncState,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1373,12 +1463,16 @@ class RefTagsCompanion extends UpdateCompanion<RefTag> {
     Value<String>? id,
     Value<String>? name,
     Value<String>? source,
+    Value<String>? syncState,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return RefTagsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       source: source ?? this.source,
+      syncState: syncState ?? this.syncState,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1395,6 +1489,12 @@ class RefTagsCompanion extends UpdateCompanion<RefTag> {
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1407,6 +1507,8 @@ class RefTagsCompanion extends UpdateCompanion<RefTag> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('source: $source, ')
+          ..write('syncState: $syncState, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1443,8 +1545,49 @@ class $RefItemTagsTable extends RefItemTags
       'REFERENCES ref_tags (id)',
     ),
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
   @override
-  List<GeneratedColumn> get $columns => [itemId, tagId];
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: Constant(DateTime.fromMillisecondsSinceEpoch(0)),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('dirty'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    itemId,
+    tagId,
+    updatedAt,
+    deletedAt,
+    syncState,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1473,6 +1616,24 @@ class $RefItemTagsTable extends RefItemTags
     } else if (isInserting) {
       context.missing(_tagIdMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
     return context;
   }
 
@@ -1490,6 +1651,18 @@ class $RefItemTagsTable extends RefItemTags
         DriftSqlType.string,
         data['${effectivePrefix}tag_id'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
     );
   }
 
@@ -1502,17 +1675,39 @@ class $RefItemTagsTable extends RefItemTags
 class RefItemTag extends DataClass implements Insertable<RefItemTag> {
   final String itemId;
   final String tagId;
-  const RefItemTag({required this.itemId, required this.tagId});
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String syncState;
+  const RefItemTag({
+    required this.itemId,
+    required this.tagId,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.syncState,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['item_id'] = Variable<String>(itemId);
     map['tag_id'] = Variable<String>(tagId);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['sync_state'] = Variable<String>(syncState);
     return map;
   }
 
   RefItemTagsCompanion toCompanion(bool nullToAbsent) {
-    return RefItemTagsCompanion(itemId: Value(itemId), tagId: Value(tagId));
+    return RefItemTagsCompanion(
+      itemId: Value(itemId),
+      tagId: Value(tagId),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      syncState: Value(syncState),
+    );
   }
 
   factory RefItemTag.fromJson(
@@ -1523,6 +1718,9 @@ class RefItemTag extends DataClass implements Insertable<RefItemTag> {
     return RefItemTag(
       itemId: serializer.fromJson<String>(json['itemId']),
       tagId: serializer.fromJson<String>(json['tagId']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      syncState: serializer.fromJson<String>(json['syncState']),
     );
   }
   @override
@@ -1531,15 +1729,32 @@ class RefItemTag extends DataClass implements Insertable<RefItemTag> {
     return <String, dynamic>{
       'itemId': serializer.toJson<String>(itemId),
       'tagId': serializer.toJson<String>(tagId),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'syncState': serializer.toJson<String>(syncState),
     };
   }
 
-  RefItemTag copyWith({String? itemId, String? tagId}) =>
-      RefItemTag(itemId: itemId ?? this.itemId, tagId: tagId ?? this.tagId);
+  RefItemTag copyWith({
+    String? itemId,
+    String? tagId,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? syncState,
+  }) => RefItemTag(
+    itemId: itemId ?? this.itemId,
+    tagId: tagId ?? this.tagId,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    syncState: syncState ?? this.syncState,
+  );
   RefItemTag copyWithCompanion(RefItemTagsCompanion data) {
     return RefItemTag(
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
       tagId: data.tagId.present ? data.tagId.value : this.tagId,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
     );
   }
 
@@ -1547,44 +1762,66 @@ class RefItemTag extends DataClass implements Insertable<RefItemTag> {
   String toString() {
     return (StringBuffer('RefItemTag(')
           ..write('itemId: $itemId, ')
-          ..write('tagId: $tagId')
+          ..write('tagId: $tagId, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncState: $syncState')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(itemId, tagId);
+  int get hashCode =>
+      Object.hash(itemId, tagId, updatedAt, deletedAt, syncState);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RefItemTag &&
           other.itemId == this.itemId &&
-          other.tagId == this.tagId);
+          other.tagId == this.tagId &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.syncState == this.syncState);
 }
 
 class RefItemTagsCompanion extends UpdateCompanion<RefItemTag> {
   final Value<String> itemId;
   final Value<String> tagId;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> syncState;
   final Value<int> rowid;
   const RefItemTagsCompanion({
     this.itemId = const Value.absent(),
     this.tagId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RefItemTagsCompanion.insert({
     required String itemId,
     required String tagId,
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : itemId = Value(itemId),
        tagId = Value(tagId);
   static Insertable<RefItemTag> custom({
     Expression<String>? itemId,
     Expression<String>? tagId,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? syncState,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (itemId != null) 'item_id': itemId,
       if (tagId != null) 'tag_id': tagId,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (syncState != null) 'sync_state': syncState,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1592,11 +1829,17 @@ class RefItemTagsCompanion extends UpdateCompanion<RefItemTag> {
   RefItemTagsCompanion copyWith({
     Value<String>? itemId,
     Value<String>? tagId,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? syncState,
     Value<int>? rowid,
   }) {
     return RefItemTagsCompanion(
       itemId: itemId ?? this.itemId,
       tagId: tagId ?? this.tagId,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      syncState: syncState ?? this.syncState,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1610,6 +1853,15 @@ class RefItemTagsCompanion extends UpdateCompanion<RefItemTag> {
     if (tagId.present) {
       map['tag_id'] = Variable<String>(tagId.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1621,6 +1873,9 @@ class RefItemTagsCompanion extends UpdateCompanion<RefItemTag> {
     return (StringBuffer('RefItemTagsCompanion(')
           ..write('itemId: $itemId, ')
           ..write('tagId: $tagId, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncState: $syncState, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1667,8 +1922,25 @@ class $RefNotesTable extends RefNotes with TableInfo<$RefNotesTable, RefNote> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
   @override
-  List<GeneratedColumn> get $columns => [itemId, markdown, updatedAt];
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('dirty'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    itemId,
+    markdown,
+    updatedAt,
+    syncState,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1703,6 +1975,12 @@ class $RefNotesTable extends RefNotes with TableInfo<$RefNotesTable, RefNote> {
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
     return context;
   }
 
@@ -1724,6 +2002,10 @@ class $RefNotesTable extends RefNotes with TableInfo<$RefNotesTable, RefNote> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
     );
   }
 
@@ -1737,10 +2019,12 @@ class RefNote extends DataClass implements Insertable<RefNote> {
   final String itemId;
   final String markdown;
   final DateTime updatedAt;
+  final String syncState;
   const RefNote({
     required this.itemId,
     required this.markdown,
     required this.updatedAt,
+    required this.syncState,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1748,6 +2032,7 @@ class RefNote extends DataClass implements Insertable<RefNote> {
     map['item_id'] = Variable<String>(itemId);
     map['markdown'] = Variable<String>(markdown);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['sync_state'] = Variable<String>(syncState);
     return map;
   }
 
@@ -1756,6 +2041,7 @@ class RefNote extends DataClass implements Insertable<RefNote> {
       itemId: Value(itemId),
       markdown: Value(markdown),
       updatedAt: Value(updatedAt),
+      syncState: Value(syncState),
     );
   }
 
@@ -1768,6 +2054,7 @@ class RefNote extends DataClass implements Insertable<RefNote> {
       itemId: serializer.fromJson<String>(json['itemId']),
       markdown: serializer.fromJson<String>(json['markdown']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      syncState: serializer.fromJson<String>(json['syncState']),
     );
   }
   @override
@@ -1777,20 +2064,27 @@ class RefNote extends DataClass implements Insertable<RefNote> {
       'itemId': serializer.toJson<String>(itemId),
       'markdown': serializer.toJson<String>(markdown),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'syncState': serializer.toJson<String>(syncState),
     };
   }
 
-  RefNote copyWith({String? itemId, String? markdown, DateTime? updatedAt}) =>
-      RefNote(
-        itemId: itemId ?? this.itemId,
-        markdown: markdown ?? this.markdown,
-        updatedAt: updatedAt ?? this.updatedAt,
-      );
+  RefNote copyWith({
+    String? itemId,
+    String? markdown,
+    DateTime? updatedAt,
+    String? syncState,
+  }) => RefNote(
+    itemId: itemId ?? this.itemId,
+    markdown: markdown ?? this.markdown,
+    updatedAt: updatedAt ?? this.updatedAt,
+    syncState: syncState ?? this.syncState,
+  );
   RefNote copyWithCompanion(RefNotesCompanion data) {
     return RefNote(
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
       markdown: data.markdown.present ? data.markdown.value : this.markdown,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
     );
   }
 
@@ -1799,37 +2093,42 @@ class RefNote extends DataClass implements Insertable<RefNote> {
     return (StringBuffer('RefNote(')
           ..write('itemId: $itemId, ')
           ..write('markdown: $markdown, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncState: $syncState')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(itemId, markdown, updatedAt);
+  int get hashCode => Object.hash(itemId, markdown, updatedAt, syncState);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RefNote &&
           other.itemId == this.itemId &&
           other.markdown == this.markdown &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.syncState == this.syncState);
 }
 
 class RefNotesCompanion extends UpdateCompanion<RefNote> {
   final Value<String> itemId;
   final Value<String> markdown;
   final Value<DateTime> updatedAt;
+  final Value<String> syncState;
   final Value<int> rowid;
   const RefNotesCompanion({
     this.itemId = const Value.absent(),
     this.markdown = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RefNotesCompanion.insert({
     required String itemId,
     this.markdown = const Value.absent(),
     required DateTime updatedAt,
+    this.syncState = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : itemId = Value(itemId),
        updatedAt = Value(updatedAt);
@@ -1837,12 +2136,14 @@ class RefNotesCompanion extends UpdateCompanion<RefNote> {
     Expression<String>? itemId,
     Expression<String>? markdown,
     Expression<DateTime>? updatedAt,
+    Expression<String>? syncState,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (itemId != null) 'item_id': itemId,
       if (markdown != null) 'markdown': markdown,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncState != null) 'sync_state': syncState,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1851,12 +2152,14 @@ class RefNotesCompanion extends UpdateCompanion<RefNote> {
     Value<String>? itemId,
     Value<String>? markdown,
     Value<DateTime>? updatedAt,
+    Value<String>? syncState,
     Value<int>? rowid,
   }) {
     return RefNotesCompanion(
       itemId: itemId ?? this.itemId,
       markdown: markdown ?? this.markdown,
       updatedAt: updatedAt ?? this.updatedAt,
+      syncState: syncState ?? this.syncState,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1873,6 +2176,9 @@ class RefNotesCompanion extends UpdateCompanion<RefNote> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1885,6 +2191,7 @@ class RefNotesCompanion extends UpdateCompanion<RefNote> {
           ..write('itemId: $itemId, ')
           ..write('markdown: $markdown, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('syncState: $syncState, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1932,8 +2239,25 @@ class $RefAnnotationsTable extends RefAnnotations
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
   @override
-  List<GeneratedColumn> get $columns => [itemId, shapesJson, updatedAt];
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('dirty'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    itemId,
+    shapesJson,
+    updatedAt,
+    syncState,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1968,6 +2292,12 @@ class $RefAnnotationsTable extends RefAnnotations
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
     return context;
   }
 
@@ -1989,6 +2319,10 @@ class $RefAnnotationsTable extends RefAnnotations
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
     );
   }
 
@@ -2002,10 +2336,12 @@ class RefAnnotation extends DataClass implements Insertable<RefAnnotation> {
   final String itemId;
   final String shapesJson;
   final DateTime updatedAt;
+  final String syncState;
   const RefAnnotation({
     required this.itemId,
     required this.shapesJson,
     required this.updatedAt,
+    required this.syncState,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2013,6 +2349,7 @@ class RefAnnotation extends DataClass implements Insertable<RefAnnotation> {
     map['item_id'] = Variable<String>(itemId);
     map['shapes_json'] = Variable<String>(shapesJson);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['sync_state'] = Variable<String>(syncState);
     return map;
   }
 
@@ -2021,6 +2358,7 @@ class RefAnnotation extends DataClass implements Insertable<RefAnnotation> {
       itemId: Value(itemId),
       shapesJson: Value(shapesJson),
       updatedAt: Value(updatedAt),
+      syncState: Value(syncState),
     );
   }
 
@@ -2033,6 +2371,7 @@ class RefAnnotation extends DataClass implements Insertable<RefAnnotation> {
       itemId: serializer.fromJson<String>(json['itemId']),
       shapesJson: serializer.fromJson<String>(json['shapesJson']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      syncState: serializer.fromJson<String>(json['syncState']),
     );
   }
   @override
@@ -2042,6 +2381,7 @@ class RefAnnotation extends DataClass implements Insertable<RefAnnotation> {
       'itemId': serializer.toJson<String>(itemId),
       'shapesJson': serializer.toJson<String>(shapesJson),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'syncState': serializer.toJson<String>(syncState),
     };
   }
 
@@ -2049,10 +2389,12 @@ class RefAnnotation extends DataClass implements Insertable<RefAnnotation> {
     String? itemId,
     String? shapesJson,
     DateTime? updatedAt,
+    String? syncState,
   }) => RefAnnotation(
     itemId: itemId ?? this.itemId,
     shapesJson: shapesJson ?? this.shapesJson,
     updatedAt: updatedAt ?? this.updatedAt,
+    syncState: syncState ?? this.syncState,
   );
   RefAnnotation copyWithCompanion(RefAnnotationsCompanion data) {
     return RefAnnotation(
@@ -2061,6 +2403,7 @@ class RefAnnotation extends DataClass implements Insertable<RefAnnotation> {
           ? data.shapesJson.value
           : this.shapesJson,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
     );
   }
 
@@ -2069,37 +2412,42 @@ class RefAnnotation extends DataClass implements Insertable<RefAnnotation> {
     return (StringBuffer('RefAnnotation(')
           ..write('itemId: $itemId, ')
           ..write('shapesJson: $shapesJson, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncState: $syncState')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(itemId, shapesJson, updatedAt);
+  int get hashCode => Object.hash(itemId, shapesJson, updatedAt, syncState);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is RefAnnotation &&
           other.itemId == this.itemId &&
           other.shapesJson == this.shapesJson &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.syncState == this.syncState);
 }
 
 class RefAnnotationsCompanion extends UpdateCompanion<RefAnnotation> {
   final Value<String> itemId;
   final Value<String> shapesJson;
   final Value<DateTime> updatedAt;
+  final Value<String> syncState;
   final Value<int> rowid;
   const RefAnnotationsCompanion({
     this.itemId = const Value.absent(),
     this.shapesJson = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RefAnnotationsCompanion.insert({
     required String itemId,
     this.shapesJson = const Value.absent(),
     required DateTime updatedAt,
+    this.syncState = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : itemId = Value(itemId),
        updatedAt = Value(updatedAt);
@@ -2107,12 +2455,14 @@ class RefAnnotationsCompanion extends UpdateCompanion<RefAnnotation> {
     Expression<String>? itemId,
     Expression<String>? shapesJson,
     Expression<DateTime>? updatedAt,
+    Expression<String>? syncState,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (itemId != null) 'item_id': itemId,
       if (shapesJson != null) 'shapes_json': shapesJson,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncState != null) 'sync_state': syncState,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2121,12 +2471,14 @@ class RefAnnotationsCompanion extends UpdateCompanion<RefAnnotation> {
     Value<String>? itemId,
     Value<String>? shapesJson,
     Value<DateTime>? updatedAt,
+    Value<String>? syncState,
     Value<int>? rowid,
   }) {
     return RefAnnotationsCompanion(
       itemId: itemId ?? this.itemId,
       shapesJson: shapesJson ?? this.shapesJson,
       updatedAt: updatedAt ?? this.updatedAt,
+      syncState: syncState ?? this.syncState,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2143,6 +2495,9 @@ class RefAnnotationsCompanion extends UpdateCompanion<RefAnnotation> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2155,6 +2510,7 @@ class RefAnnotationsCompanion extends UpdateCompanion<RefAnnotation> {
           ..write('itemId: $itemId, ')
           ..write('shapesJson: $shapesJson, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('syncState: $syncState, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2230,6 +2586,18 @@ class $RefBoardsTable extends RefBoards
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('dirty'),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2238,6 +2606,7 @@ class $RefBoardsTable extends RefBoards
     createdAt,
     updatedAt,
     deletedAt,
+    syncState,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2292,6 +2661,12 @@ class $RefBoardsTable extends RefBoards
         deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
       );
     }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
     return context;
   }
 
@@ -2325,6 +2700,10 @@ class $RefBoardsTable extends RefBoards
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
       ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
     );
   }
 
@@ -2341,6 +2720,7 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
   final DateTime createdAt;
   final DateTime updatedAt;
   final DateTime? deletedAt;
+  final String syncState;
   const RefBoard({
     required this.id,
     required this.title,
@@ -2348,6 +2728,7 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
     required this.createdAt,
     required this.updatedAt,
     this.deletedAt,
+    required this.syncState,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2360,6 +2741,7 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
+    map['sync_state'] = Variable<String>(syncState);
     return map;
   }
 
@@ -2373,6 +2755,7 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
+      syncState: Value(syncState),
     );
   }
 
@@ -2388,6 +2771,7 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      syncState: serializer.fromJson<String>(json['syncState']),
     );
   }
   @override
@@ -2400,6 +2784,7 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'syncState': serializer.toJson<String>(syncState),
     };
   }
 
@@ -2410,6 +2795,7 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
     DateTime? createdAt,
     DateTime? updatedAt,
     Value<DateTime?> deletedAt = const Value.absent(),
+    String? syncState,
   }) => RefBoard(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -2417,6 +2803,7 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    syncState: syncState ?? this.syncState,
   );
   RefBoard copyWithCompanion(RefBoardsCompanion data) {
     return RefBoard(
@@ -2428,6 +2815,7 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
     );
   }
 
@@ -2439,14 +2827,22 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
           ..write('canvasJson: $canvasJson, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('deletedAt: $deletedAt')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncState: $syncState')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, canvasJson, createdAt, updatedAt, deletedAt);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    canvasJson,
+    createdAt,
+    updatedAt,
+    deletedAt,
+    syncState,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2456,7 +2852,8 @@ class RefBoard extends DataClass implements Insertable<RefBoard> {
           other.canvasJson == this.canvasJson &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.deletedAt == this.deletedAt);
+          other.deletedAt == this.deletedAt &&
+          other.syncState == this.syncState);
 }
 
 class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
@@ -2466,6 +2863,7 @@ class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<DateTime?> deletedAt;
+  final Value<String> syncState;
   final Value<int> rowid;
   const RefBoardsCompanion({
     this.id = const Value.absent(),
@@ -2474,6 +2872,7 @@ class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.deletedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RefBoardsCompanion.insert({
@@ -2483,6 +2882,7 @@ class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
     required DateTime createdAt,
     required DateTime updatedAt,
     this.deletedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -2495,6 +2895,7 @@ class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? deletedAt,
+    Expression<String>? syncState,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2504,6 +2905,7 @@ class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (deletedAt != null) 'deleted_at': deletedAt,
+      if (syncState != null) 'sync_state': syncState,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2515,6 +2917,7 @@ class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<DateTime?>? deletedAt,
+    Value<String>? syncState,
     Value<int>? rowid,
   }) {
     return RefBoardsCompanion(
@@ -2524,6 +2927,7 @@ class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       deletedAt: deletedAt ?? this.deletedAt,
+      syncState: syncState ?? this.syncState,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2549,6 +2953,9 @@ class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2564,6 +2971,637 @@ class RefBoardsCompanion extends UpdateCompanion<RefBoard> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
+          ..write('syncState: $syncState, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SyncMetaTable extends SyncMeta
+    with TableInfo<$SyncMetaTable, SyncMetaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncMetaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _metaKeyMeta = const VerificationMeta(
+    'metaKey',
+  );
+  @override
+  late final GeneratedColumn<String> metaKey = GeneratedColumn<String>(
+    'meta_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _metaValueMeta = const VerificationMeta(
+    'metaValue',
+  );
+  @override
+  late final GeneratedColumn<String> metaValue = GeneratedColumn<String>(
+    'meta_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [metaKey, metaValue];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_meta';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncMetaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('meta_key')) {
+      context.handle(
+        _metaKeyMeta,
+        metaKey.isAcceptableOrUnknown(data['meta_key']!, _metaKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_metaKeyMeta);
+    }
+    if (data.containsKey('meta_value')) {
+      context.handle(
+        _metaValueMeta,
+        metaValue.isAcceptableOrUnknown(data['meta_value']!, _metaValueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_metaValueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {metaKey};
+  @override
+  SyncMetaRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncMetaRow(
+      metaKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta_key'],
+      )!,
+      metaValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meta_value'],
+      )!,
+    );
+  }
+
+  @override
+  $SyncMetaTable createAlias(String alias) {
+    return $SyncMetaTable(attachedDatabase, alias);
+  }
+}
+
+class SyncMetaRow extends DataClass implements Insertable<SyncMetaRow> {
+  final String metaKey;
+  final String metaValue;
+  const SyncMetaRow({required this.metaKey, required this.metaValue});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['meta_key'] = Variable<String>(metaKey);
+    map['meta_value'] = Variable<String>(metaValue);
+    return map;
+  }
+
+  SyncMetaCompanion toCompanion(bool nullToAbsent) {
+    return SyncMetaCompanion(
+      metaKey: Value(metaKey),
+      metaValue: Value(metaValue),
+    );
+  }
+
+  factory SyncMetaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncMetaRow(
+      metaKey: serializer.fromJson<String>(json['metaKey']),
+      metaValue: serializer.fromJson<String>(json['metaValue']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'metaKey': serializer.toJson<String>(metaKey),
+      'metaValue': serializer.toJson<String>(metaValue),
+    };
+  }
+
+  SyncMetaRow copyWith({String? metaKey, String? metaValue}) => SyncMetaRow(
+    metaKey: metaKey ?? this.metaKey,
+    metaValue: metaValue ?? this.metaValue,
+  );
+  SyncMetaRow copyWithCompanion(SyncMetaCompanion data) {
+    return SyncMetaRow(
+      metaKey: data.metaKey.present ? data.metaKey.value : this.metaKey,
+      metaValue: data.metaValue.present ? data.metaValue.value : this.metaValue,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetaRow(')
+          ..write('metaKey: $metaKey, ')
+          ..write('metaValue: $metaValue')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(metaKey, metaValue);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncMetaRow &&
+          other.metaKey == this.metaKey &&
+          other.metaValue == this.metaValue);
+}
+
+class SyncMetaCompanion extends UpdateCompanion<SyncMetaRow> {
+  final Value<String> metaKey;
+  final Value<String> metaValue;
+  final Value<int> rowid;
+  const SyncMetaCompanion({
+    this.metaKey = const Value.absent(),
+    this.metaValue = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncMetaCompanion.insert({
+    required String metaKey,
+    required String metaValue,
+    this.rowid = const Value.absent(),
+  }) : metaKey = Value(metaKey),
+       metaValue = Value(metaValue);
+  static Insertable<SyncMetaRow> custom({
+    Expression<String>? metaKey,
+    Expression<String>? metaValue,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (metaKey != null) 'meta_key': metaKey,
+      if (metaValue != null) 'meta_value': metaValue,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncMetaCompanion copyWith({
+    Value<String>? metaKey,
+    Value<String>? metaValue,
+    Value<int>? rowid,
+  }) {
+    return SyncMetaCompanion(
+      metaKey: metaKey ?? this.metaKey,
+      metaValue: metaValue ?? this.metaValue,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (metaKey.present) {
+      map['meta_key'] = Variable<String>(metaKey.value);
+    }
+    if (metaValue.present) {
+      map['meta_value'] = Variable<String>(metaValue.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncMetaCompanion(')
+          ..write('metaKey: $metaKey, ')
+          ..write('metaValue: $metaValue, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RefFeedbackTable extends RefFeedback
+    with TableInfo<$RefFeedbackTable, RefFeedbackRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RefFeedbackTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _itemIdMeta = const VerificationMeta('itemId');
+  @override
+  late final GeneratedColumn<String> itemId = GeneratedColumn<String>(
+    'item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ref_items (id)',
+    ),
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _verdictMeta = const VerificationMeta(
+    'verdict',
+  );
+  @override
+  late final GeneratedColumn<int> verdict = GeneratedColumn<int>(
+    'verdict',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('dirty'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    itemId,
+    label,
+    verdict,
+    updatedAt,
+    deletedAt,
+    syncState,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ref_feedback';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RefFeedbackRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('item_id')) {
+      context.handle(
+        _itemIdMeta,
+        itemId.isAcceptableOrUnknown(data['item_id']!, _itemIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_itemIdMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('verdict')) {
+      context.handle(
+        _verdictMeta,
+        verdict.isAcceptableOrUnknown(data['verdict']!, _verdictMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_verdictMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {itemId, label};
+  @override
+  RefFeedbackRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RefFeedbackRow(
+      itemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item_id'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      verdict: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}verdict'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+    );
+  }
+
+  @override
+  $RefFeedbackTable createAlias(String alias) {
+    return $RefFeedbackTable(attachedDatabase, alias);
+  }
+}
+
+class RefFeedbackRow extends DataClass implements Insertable<RefFeedbackRow> {
+  final String itemId;
+  final String label;
+  final int verdict;
+  final DateTime updatedAt;
+  final DateTime? deletedAt;
+  final String syncState;
+  const RefFeedbackRow({
+    required this.itemId,
+    required this.label,
+    required this.verdict,
+    required this.updatedAt,
+    this.deletedAt,
+    required this.syncState,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['item_id'] = Variable<String>(itemId);
+    map['label'] = Variable<String>(label);
+    map['verdict'] = Variable<int>(verdict);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['sync_state'] = Variable<String>(syncState);
+    return map;
+  }
+
+  RefFeedbackCompanion toCompanion(bool nullToAbsent) {
+    return RefFeedbackCompanion(
+      itemId: Value(itemId),
+      label: Value(label),
+      verdict: Value(verdict),
+      updatedAt: Value(updatedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      syncState: Value(syncState),
+    );
+  }
+
+  factory RefFeedbackRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RefFeedbackRow(
+      itemId: serializer.fromJson<String>(json['itemId']),
+      label: serializer.fromJson<String>(json['label']),
+      verdict: serializer.fromJson<int>(json['verdict']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'itemId': serializer.toJson<String>(itemId),
+      'label': serializer.toJson<String>(label),
+      'verdict': serializer.toJson<int>(verdict),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'syncState': serializer.toJson<String>(syncState),
+    };
+  }
+
+  RefFeedbackRow copyWith({
+    String? itemId,
+    String? label,
+    int? verdict,
+    DateTime? updatedAt,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    String? syncState,
+  }) => RefFeedbackRow(
+    itemId: itemId ?? this.itemId,
+    label: label ?? this.label,
+    verdict: verdict ?? this.verdict,
+    updatedAt: updatedAt ?? this.updatedAt,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    syncState: syncState ?? this.syncState,
+  );
+  RefFeedbackRow copyWithCompanion(RefFeedbackCompanion data) {
+    return RefFeedbackRow(
+      itemId: data.itemId.present ? data.itemId.value : this.itemId,
+      label: data.label.present ? data.label.value : this.label,
+      verdict: data.verdict.present ? data.verdict.value : this.verdict,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RefFeedbackRow(')
+          ..write('itemId: $itemId, ')
+          ..write('label: $label, ')
+          ..write('verdict: $verdict, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncState: $syncState')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(itemId, label, verdict, updatedAt, deletedAt, syncState);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RefFeedbackRow &&
+          other.itemId == this.itemId &&
+          other.label == this.label &&
+          other.verdict == this.verdict &&
+          other.updatedAt == this.updatedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.syncState == this.syncState);
+}
+
+class RefFeedbackCompanion extends UpdateCompanion<RefFeedbackRow> {
+  final Value<String> itemId;
+  final Value<String> label;
+  final Value<int> verdict;
+  final Value<DateTime> updatedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<String> syncState;
+  final Value<int> rowid;
+  const RefFeedbackCompanion({
+    this.itemId = const Value.absent(),
+    this.label = const Value.absent(),
+    this.verdict = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RefFeedbackCompanion.insert({
+    required String itemId,
+    required String label,
+    required int verdict,
+    required DateTime updatedAt,
+    this.deletedAt = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : itemId = Value(itemId),
+       label = Value(label),
+       verdict = Value(verdict),
+       updatedAt = Value(updatedAt);
+  static Insertable<RefFeedbackRow> custom({
+    Expression<String>? itemId,
+    Expression<String>? label,
+    Expression<int>? verdict,
+    Expression<DateTime>? updatedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? syncState,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (itemId != null) 'item_id': itemId,
+      if (label != null) 'label': label,
+      if (verdict != null) 'verdict': verdict,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (syncState != null) 'sync_state': syncState,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RefFeedbackCompanion copyWith({
+    Value<String>? itemId,
+    Value<String>? label,
+    Value<int>? verdict,
+    Value<DateTime>? updatedAt,
+    Value<DateTime?>? deletedAt,
+    Value<String>? syncState,
+    Value<int>? rowid,
+  }) {
+    return RefFeedbackCompanion(
+      itemId: itemId ?? this.itemId,
+      label: label ?? this.label,
+      verdict: verdict ?? this.verdict,
+      updatedAt: updatedAt ?? this.updatedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      syncState: syncState ?? this.syncState,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (itemId.present) {
+      map['item_id'] = Variable<String>(itemId.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (verdict.present) {
+      map['verdict'] = Variable<int>(verdict.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RefFeedbackCompanion(')
+          ..write('itemId: $itemId, ')
+          ..write('label: $label, ')
+          ..write('verdict: $verdict, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('syncState: $syncState, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2580,6 +3618,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RefNotesTable refNotes = $RefNotesTable(this);
   late final $RefAnnotationsTable refAnnotations = $RefAnnotationsTable(this);
   late final $RefBoardsTable refBoards = $RefBoardsTable(this);
+  late final $SyncMetaTable syncMeta = $SyncMetaTable(this);
+  late final $RefFeedbackTable refFeedback = $RefFeedbackTable(this);
   late final RefDao refDao = RefDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2593,6 +3633,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     refNotes,
     refAnnotations,
     refBoards,
+    syncMeta,
+    refFeedback,
   ];
 }
 
@@ -2866,6 +3908,24 @@ final class $$RefItemsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$RefFeedbackTable, List<RefFeedbackRow>>
+  _refFeedbackRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.refFeedback,
+    aliasName: 'ref_items__id__ref_feedback__item_id',
+  );
+
+  $$RefFeedbackTableProcessedTableManager get refFeedbackRefs {
+    final manager = $$RefFeedbackTableTableManager(
+      $_db,
+      $_db.refFeedback,
+    ).filter((f) => f.itemId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_refFeedbackRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$RefItemsTableFilterComposer
@@ -3023,6 +4083,31 @@ class $$RefItemsTableFilterComposer
           }) => $$RefAnnotationsTableFilterComposer(
             $db: $db,
             $table: $db.refAnnotations,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> refFeedbackRefs(
+    Expression<bool> Function($$RefFeedbackTableFilterComposer f) f,
+  ) {
+    final $$RefFeedbackTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.refFeedback,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RefFeedbackTableFilterComposer(
+            $db: $db,
+            $table: $db.refFeedback,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3258,6 +4343,31 @@ class $$RefItemsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> refFeedbackRefs<T extends Object>(
+    Expression<T> Function($$RefFeedbackTableAnnotationComposer a) f,
+  ) {
+    final $$RefFeedbackTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.refFeedback,
+      getReferencedColumn: (t) => t.itemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RefFeedbackTableAnnotationComposer(
+            $db: $db,
+            $table: $db.refFeedback,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$RefItemsTableTableManager
@@ -3277,6 +4387,7 @@ class $$RefItemsTableTableManager
             bool refItemTagsRefs,
             bool refNotesRefs,
             bool refAnnotationsRefs,
+            bool refFeedbackRefs,
           })
         > {
   $$RefItemsTableTableManager(_$AppDatabase db, $RefItemsTable table)
@@ -3379,6 +4490,7 @@ class $$RefItemsTableTableManager
                 refItemTagsRefs = false,
                 refNotesRefs = false,
                 refAnnotationsRefs = false,
+                refFeedbackRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -3386,6 +4498,7 @@ class $$RefItemsTableTableManager
                     if (refItemTagsRefs) db.refItemTags,
                     if (refNotesRefs) db.refNotes,
                     if (refAnnotationsRefs) db.refAnnotations,
+                    if (refFeedbackRefs) db.refFeedback,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -3450,6 +4563,26 @@ class $$RefItemsTableTableManager
                           referencedColumn: 'item_id',
                           typedResults: items,
                         ),
+                      if (refFeedbackRefs)
+                        await $_getPrefetchedDataByColumns<
+                          RefItem,
+                          $RefItemsTable,
+                          RefFeedbackRow,
+                          $RefFeedbackTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RefItemsTableReferences
+                              ._refFeedbackRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RefItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).refFeedbackRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'item_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -3474,6 +4607,7 @@ typedef $$RefItemsTableProcessedTableManager =
         bool refItemTagsRefs,
         bool refNotesRefs,
         bool refAnnotationsRefs,
+        bool refFeedbackRefs,
       })
     >;
 typedef $$RefTagsTableCreateCompanionBuilder =
@@ -3481,6 +4615,8 @@ typedef $$RefTagsTableCreateCompanionBuilder =
       required String id,
       required String name,
       Value<String> source,
+      Value<String> syncState,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$RefTagsTableUpdateCompanionBuilder =
@@ -3488,6 +4624,8 @@ typedef $$RefTagsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<String> source,
+      Value<String> syncState,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -3535,6 +4673,16 @@ class $$RefTagsTableFilterComposer
 
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3587,6 +4735,16 @@ class $$RefTagsTableOrderingComposer
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RefTagsTableAnnotationComposer
@@ -3606,6 +4764,12 @@ class $$RefTagsTableAnnotationComposer
 
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   Expression<T> refItemTagsRefs<T extends Object>(
     Expression<T> Function($$RefItemTagsTableAnnotationComposer a) f,
@@ -3664,11 +4828,15 @@ class $$RefTagsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefTagsCompanion(
                 id: id,
                 name: name,
                 source: source,
+                syncState: syncState,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3676,11 +4844,15 @@ class $$RefTagsTableTableManager
                 required String id,
                 required String name,
                 Value<String> source = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefTagsCompanion.insert(
                 id: id,
                 name: name,
                 source: source,
+                syncState: syncState,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3743,12 +4915,18 @@ typedef $$RefItemTagsTableCreateCompanionBuilder =
     RefItemTagsCompanion Function({
       required String itemId,
       required String tagId,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> syncState,
       Value<int> rowid,
     });
 typedef $$RefItemTagsTableUpdateCompanionBuilder =
     RefItemTagsCompanion Function({
       Value<String> itemId,
       Value<String> tagId,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> syncState,
       Value<int> rowid,
     });
 
@@ -3800,6 +4978,21 @@ class $$RefItemTagsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$RefItemsTableFilterComposer get itemId {
     final $$RefItemsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -3856,6 +5049,21 @@ class $$RefItemTagsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RefItemsTableOrderingComposer get itemId {
     final $$RefItemsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3912,6 +5120,15 @@ class $$RefItemTagsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
   $$RefItemsTableAnnotationComposer get itemId {
     final $$RefItemsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -3989,20 +5206,32 @@ class $$RefItemTagsTableTableManager
               ({
                 Value<String> itemId = const Value.absent(),
                 Value<String> tagId = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefItemTagsCompanion(
                 itemId: itemId,
                 tagId: tagId,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncState: syncState,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String itemId,
                 required String tagId,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefItemTagsCompanion.insert(
                 itemId: itemId,
                 tagId: tagId,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncState: syncState,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4090,6 +5319,7 @@ typedef $$RefNotesTableCreateCompanionBuilder =
       required String itemId,
       Value<String> markdown,
       required DateTime updatedAt,
+      Value<String> syncState,
       Value<int> rowid,
     });
 typedef $$RefNotesTableUpdateCompanionBuilder =
@@ -4097,6 +5327,7 @@ typedef $$RefNotesTableUpdateCompanionBuilder =
       Value<String> itemId,
       Value<String> markdown,
       Value<DateTime> updatedAt,
+      Value<String> syncState,
       Value<int> rowid,
     });
 
@@ -4138,6 +5369,11 @@ class $$RefNotesTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4184,6 +5420,11 @@ class $$RefNotesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RefItemsTableOrderingComposer get itemId {
     final $$RefItemsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4222,6 +5463,9 @@ class $$RefNotesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
 
   $$RefItemsTableAnnotationComposer get itemId {
     final $$RefItemsTableAnnotationComposer composer = $composerBuilder(
@@ -4278,11 +5522,13 @@ class $$RefNotesTableTableManager
                 Value<String> itemId = const Value.absent(),
                 Value<String> markdown = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefNotesCompanion(
                 itemId: itemId,
                 markdown: markdown,
                 updatedAt: updatedAt,
+                syncState: syncState,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4290,11 +5536,13 @@ class $$RefNotesTableTableManager
                 required String itemId,
                 Value<String> markdown = const Value.absent(),
                 required DateTime updatedAt,
+                Value<String> syncState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefNotesCompanion.insert(
                 itemId: itemId,
                 markdown: markdown,
                 updatedAt: updatedAt,
+                syncState: syncState,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4369,6 +5617,7 @@ typedef $$RefAnnotationsTableCreateCompanionBuilder =
       required String itemId,
       Value<String> shapesJson,
       required DateTime updatedAt,
+      Value<String> syncState,
       Value<int> rowid,
     });
 typedef $$RefAnnotationsTableUpdateCompanionBuilder =
@@ -4376,6 +5625,7 @@ typedef $$RefAnnotationsTableUpdateCompanionBuilder =
       Value<String> itemId,
       Value<String> shapesJson,
       Value<DateTime> updatedAt,
+      Value<String> syncState,
       Value<int> rowid,
     });
 
@@ -4424,6 +5674,11 @@ class $$RefAnnotationsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$RefItemsTableFilterComposer get itemId {
     final $$RefItemsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -4467,6 +5722,11 @@ class $$RefAnnotationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RefItemsTableOrderingComposer get itemId {
     final $$RefItemsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4507,6 +5767,9 @@ class $$RefAnnotationsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
 
   $$RefItemsTableAnnotationComposer get itemId {
     final $$RefItemsTableAnnotationComposer composer = $composerBuilder(
@@ -4565,11 +5828,13 @@ class $$RefAnnotationsTableTableManager
                 Value<String> itemId = const Value.absent(),
                 Value<String> shapesJson = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefAnnotationsCompanion(
                 itemId: itemId,
                 shapesJson: shapesJson,
                 updatedAt: updatedAt,
+                syncState: syncState,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4577,11 +5842,13 @@ class $$RefAnnotationsTableTableManager
                 required String itemId,
                 Value<String> shapesJson = const Value.absent(),
                 required DateTime updatedAt,
+                Value<String> syncState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefAnnotationsCompanion.insert(
                 itemId: itemId,
                 shapesJson: shapesJson,
                 updatedAt: updatedAt,
+                syncState: syncState,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4660,6 +5927,7 @@ typedef $$RefBoardsTableCreateCompanionBuilder =
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<DateTime?> deletedAt,
+      Value<String> syncState,
       Value<int> rowid,
     });
 typedef $$RefBoardsTableUpdateCompanionBuilder =
@@ -4670,6 +5938,7 @@ typedef $$RefBoardsTableUpdateCompanionBuilder =
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<DateTime?> deletedAt,
+      Value<String> syncState,
       Value<int> rowid,
     });
 
@@ -4709,6 +5978,11 @@ class $$RefBoardsTableFilterComposer
 
   ColumnFilters<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4751,6 +6025,11 @@ class $$RefBoardsTableOrderingComposer
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RefBoardsTableAnnotationComposer
@@ -4781,6 +6060,9 @@ class $$RefBoardsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deletedAt =>
       $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
 }
 
 class $$RefBoardsTableTableManager
@@ -4817,6 +6099,7 @@ class $$RefBoardsTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefBoardsCompanion(
                 id: id,
@@ -4825,6 +6108,7 @@ class $$RefBoardsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                syncState: syncState,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4835,6 +6119,7 @@ class $$RefBoardsTableTableManager
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefBoardsCompanion.insert(
                 id: id,
@@ -4843,6 +6128,7 @@ class $$RefBoardsTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 deletedAt: deletedAt,
+                syncState: syncState,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4876,6 +6162,491 @@ typedef $$RefBoardsTableProcessedTableManager =
       RefBoard,
       PrefetchHooks Function()
     >;
+typedef $$SyncMetaTableCreateCompanionBuilder =
+    SyncMetaCompanion Function({
+      required String metaKey,
+      required String metaValue,
+      Value<int> rowid,
+    });
+typedef $$SyncMetaTableUpdateCompanionBuilder =
+    SyncMetaCompanion Function({
+      Value<String> metaKey,
+      Value<String> metaValue,
+      Value<int> rowid,
+    });
+
+class $$SyncMetaTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncMetaTable> {
+  $$SyncMetaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get metaKey => $composableBuilder(
+    column: $table.metaKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metaValue => $composableBuilder(
+    column: $table.metaValue,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SyncMetaTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncMetaTable> {
+  $$SyncMetaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get metaKey => $composableBuilder(
+    column: $table.metaKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metaValue => $composableBuilder(
+    column: $table.metaValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SyncMetaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncMetaTable> {
+  $$SyncMetaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get metaKey =>
+      $composableBuilder(column: $table.metaKey, builder: (column) => column);
+
+  GeneratedColumn<String> get metaValue =>
+      $composableBuilder(column: $table.metaValue, builder: (column) => column);
+}
+
+class $$SyncMetaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncMetaTable,
+          SyncMetaRow,
+          $$SyncMetaTableFilterComposer,
+          $$SyncMetaTableOrderingComposer,
+          $$SyncMetaTableAnnotationComposer,
+          $$SyncMetaTableCreateCompanionBuilder,
+          $$SyncMetaTableUpdateCompanionBuilder,
+          (
+            SyncMetaRow,
+            BaseReferences<_$AppDatabase, $SyncMetaTable, SyncMetaRow>,
+          ),
+          SyncMetaRow,
+          PrefetchHooks Function()
+        > {
+  $$SyncMetaTableTableManager(_$AppDatabase db, $SyncMetaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncMetaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncMetaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncMetaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> metaKey = const Value.absent(),
+                Value<String> metaValue = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncMetaCompanion(
+                metaKey: metaKey,
+                metaValue: metaValue,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String metaKey,
+                required String metaValue,
+                Value<int> rowid = const Value.absent(),
+              }) => SyncMetaCompanion.insert(
+                metaKey: metaKey,
+                metaValue: metaValue,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncMetaTable, SyncMetaRow>(table),
+                  BaseReferences<_$AppDatabase, $SyncMetaTable, SyncMetaRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SyncMetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncMetaTable,
+      SyncMetaRow,
+      $$SyncMetaTableFilterComposer,
+      $$SyncMetaTableOrderingComposer,
+      $$SyncMetaTableAnnotationComposer,
+      $$SyncMetaTableCreateCompanionBuilder,
+      $$SyncMetaTableUpdateCompanionBuilder,
+      (SyncMetaRow, BaseReferences<_$AppDatabase, $SyncMetaTable, SyncMetaRow>),
+      SyncMetaRow,
+      PrefetchHooks Function()
+    >;
+typedef $$RefFeedbackTableCreateCompanionBuilder =
+    RefFeedbackCompanion Function({
+      required String itemId,
+      required String label,
+      required int verdict,
+      required DateTime updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> syncState,
+      Value<int> rowid,
+    });
+typedef $$RefFeedbackTableUpdateCompanionBuilder =
+    RefFeedbackCompanion Function({
+      Value<String> itemId,
+      Value<String> label,
+      Value<int> verdict,
+      Value<DateTime> updatedAt,
+      Value<DateTime?> deletedAt,
+      Value<String> syncState,
+      Value<int> rowid,
+    });
+
+final class $$RefFeedbackTableReferences
+    extends BaseReferences<_$AppDatabase, $RefFeedbackTable, RefFeedbackRow> {
+  $$RefFeedbackTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $RefItemsTable _itemIdTable(_$AppDatabase db) =>
+      db.refItems.createAlias('ref_feedback__item_id__ref_items__id');
+
+  $$RefItemsTableProcessedTableManager get itemId {
+    final $_column = $_itemColumn<String>('item_id')!;
+
+    final manager = $$RefItemsTableTableManager(
+      $_db,
+      $_db.refItems,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_itemIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RefFeedbackTableFilterComposer
+    extends Composer<_$AppDatabase, $RefFeedbackTable> {
+  $$RefFeedbackTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get verdict => $composableBuilder(
+    column: $table.verdict,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$RefItemsTableFilterComposer get itemId {
+    final $$RefItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.refItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RefItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.refItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RefFeedbackTableOrderingComposer
+    extends Composer<_$AppDatabase, $RefFeedbackTable> {
+  $$RefFeedbackTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get verdict => $composableBuilder(
+    column: $table.verdict,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$RefItemsTableOrderingComposer get itemId {
+    final $$RefItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.refItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RefItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.refItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RefFeedbackTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RefFeedbackTable> {
+  $$RefFeedbackTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get verdict =>
+      $composableBuilder(column: $table.verdict, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  $$RefItemsTableAnnotationComposer get itemId {
+    final $$RefItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.itemId,
+      referencedTable: $db.refItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RefItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.refItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RefFeedbackTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RefFeedbackTable,
+          RefFeedbackRow,
+          $$RefFeedbackTableFilterComposer,
+          $$RefFeedbackTableOrderingComposer,
+          $$RefFeedbackTableAnnotationComposer,
+          $$RefFeedbackTableCreateCompanionBuilder,
+          $$RefFeedbackTableUpdateCompanionBuilder,
+          (RefFeedbackRow, $$RefFeedbackTableReferences),
+          RefFeedbackRow,
+          PrefetchHooks Function({bool itemId})
+        > {
+  $$RefFeedbackTableTableManager(_$AppDatabase db, $RefFeedbackTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RefFeedbackTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RefFeedbackTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RefFeedbackTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> itemId = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<int> verdict = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RefFeedbackCompanion(
+                itemId: itemId,
+                label: label,
+                verdict: verdict,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncState: syncState,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String itemId,
+                required String label,
+                required int verdict,
+                required DateTime updatedAt,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RefFeedbackCompanion.insert(
+                itemId: itemId,
+                label: label,
+                verdict: verdict,
+                updatedAt: updatedAt,
+                deletedAt: deletedAt,
+                syncState: syncState,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RefFeedbackTable, RefFeedbackRow>(table),
+                  $$RefFeedbackTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({itemId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (itemId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.itemId,
+                                referencedTable: $$RefFeedbackTableReferences
+                                    ._itemIdTable(db),
+                                referencedColumn: $$RefFeedbackTableReferences
+                                    ._itemIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RefFeedbackTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RefFeedbackTable,
+      RefFeedbackRow,
+      $$RefFeedbackTableFilterComposer,
+      $$RefFeedbackTableOrderingComposer,
+      $$RefFeedbackTableAnnotationComposer,
+      $$RefFeedbackTableCreateCompanionBuilder,
+      $$RefFeedbackTableUpdateCompanionBuilder,
+      (RefFeedbackRow, $$RefFeedbackTableReferences),
+      RefFeedbackRow,
+      PrefetchHooks Function({bool itemId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4894,4 +6665,8 @@ class $AppDatabaseManager {
       $$RefAnnotationsTableTableManager(_db, _db.refAnnotations);
   $$RefBoardsTableTableManager get refBoards =>
       $$RefBoardsTableTableManager(_db, _db.refBoards);
+  $$SyncMetaTableTableManager get syncMeta =>
+      $$SyncMetaTableTableManager(_db, _db.syncMeta);
+  $$RefFeedbackTableTableManager get refFeedback =>
+      $$RefFeedbackTableTableManager(_db, _db.refFeedback);
 }

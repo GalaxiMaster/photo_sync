@@ -16,6 +16,8 @@ import 'package:photo_sync/provider/body_provider.dart';
 import 'package:photo_sync/provider/ref_providers.dart';
 import 'package:photo_sync/provider/selection_provider.dart';
 import 'package:photo_sync/services/api_service.dart';
+import 'package:photo_sync/services/ml.dart';
+import 'package:photo_sync/services/sync.dart';
 import '../provider/gallary_provider.dart';
 
 class MainApp extends ConsumerStatefulWidget {
@@ -25,20 +27,40 @@ class MainApp extends ConsumerStatefulWidget {
   ConsumerState<MainApp> createState() => _MainAppState();
 }
 
-class _MainAppState extends ConsumerState<MainApp> {
+class _MainAppState extends ConsumerState<MainApp> with WidgetsBindingObserver {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) _sync();
+  }
+
+  Future<void> _sync() async {
+    try {
+      await (await ref.read(syncServiceProvider.future)).run();
+    } catch (e) {
+      debugPrint(e.toString());
+    }
+  }
+
   final double iconSize = 22;
   final deleteKey = GlobalKey();
   final sideBarKey = GlobalKey();
 
   final sidebar = SidebarOverlay();
-  late final SideBarContent sideBarContent;
+  late final SideBarContent sideBarContent = SideBarContent(key: sideBarKey, overlayController: sidebar);
 
   final TextEditingController queryController = TextEditingController();
   
   @override
   void initState() {
     super.initState();
-    sideBarContent = SideBarContent(key: sideBarKey, overlayController: sidebar);
+    WidgetsBinding.instance.addObserver(this);
+    _sync();
   }
 
   @override
@@ -139,8 +161,13 @@ class _MainAppState extends ConsumerState<MainApp> {
                                       isDense: true,
                                     ),
                                     onFieldSubmitted: (value) {
-                                      final newOptions = ref.read(searchOptionsProvider.notifier).updateQuery(value);
-                                      ref.read(galleryBucketProvider.notifier).searchFromOptions(newOptions);
+                                      switch (current) {
+                                        case AppBody.photoRefHome:
+                                          ref.read(searchQueryProvider.notifier).set(value);
+                                        default: 
+                                          final newOptions = ref.read(searchOptionsProvider.notifier).updateQuery(value);
+                                          ref.read(galleryBucketProvider.notifier).searchFromOptions(newOptions);
+                                      }
                                     },
                                   ),
                                 ),

@@ -21,6 +21,8 @@ class SettingsTable extends Table {
     SettingsTable,
     // Photo Ref tables (defined in ref_board/core/db/ref_tables.dart)
     RefItems, RefTags, RefItemTags, RefNotes, RefAnnotations, RefBoards,
+    SyncMeta,
+    RefFeedback
   ],
   daos: [RefDao],
 )
@@ -28,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 4;
 
   Future<SettingsTableData?> getSettings() => (select(settingsTable)..where((t) => t.id.equals(1))).getSingleOrNull();
 
@@ -39,11 +41,8 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
     },
     onUpgrade: (m, from, to) async {
-      if (from < 2) {
-        await _addIfMissing(m, refItems, refItems.sourceUrl);
-        await _addIfMissing(m, refItems, refItems.sourceTimestampMs);
-        await _addIfMissing(m, refItems, refItems.title);
-        await _addIfMissing(m, refItems, refItems.textContent);
+      if (from < 4) {
+        await m.createTable(refFeedback);
       }
     },
   );
@@ -54,6 +53,16 @@ class AppDatabase extends _$AppDatabase {
     final existing = rows.map((r) => r.read<String>('name')).toSet();
     if (!existing.contains(column.name)) {
       await m.addColumn(table, column);
+    }
+  }
+  Future<void> _makeTagIdsDeterministic() async {
+    for (final t in await select(refTags).get()) {
+      final newId = tagIdFor(t.name);
+      if (newId == t.id) continue;
+      await (update(refItemTags)..where((x) => x.tagId.equals(t.id)))
+          .write(RefItemTagsCompanion(tagId: Value(newId)));
+      await (update(refTags)..where((x) => x.id.equals(t.id)))
+          .write(RefTagsCompanion(id: Value(newId)));
     }
   }
   // // Cache — basic CRUD
