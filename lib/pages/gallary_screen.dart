@@ -12,7 +12,7 @@ import 'package:photo_sync/services/api_service.dart';
 import 'package:photo_sync/services/exiftool.dart';
 
 // helpers
-const int _kCrossAxisCount = 8;
+const int _kCrossAxisCount = 10;
 const double _kTileSpacing = 2.0;
 const double _kHeaderHeight = 32.0;
 const double _kScrubberWidth = 36.0;
