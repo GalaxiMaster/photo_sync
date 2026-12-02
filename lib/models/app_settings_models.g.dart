@@ -429,6 +429,28 @@ class $RefItemsTable extends RefItems with TableInfo<$RefItemsTable, RefItem> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _originalHashMeta = const VerificationMeta(
+    'originalHash',
+  );
+  @override
+  late final GeneratedColumn<String> originalHash = GeneratedColumn<String>(
+    'original_hash',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cropJsonMeta = const VerificationMeta(
+    'cropJson',
+  );
+  @override
+  late final GeneratedColumn<String> cropJson = GeneratedColumn<String>(
+    'crop_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -447,6 +469,8 @@ class $RefItemsTable extends RefItems with TableInfo<$RefItemsTable, RefItem> {
     deletedAt,
     sourceTimestampMs,
     textContent,
+    originalHash,
+    cropJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -567,6 +591,21 @@ class $RefItemsTable extends RefItems with TableInfo<$RefItemsTable, RefItem> {
         ),
       );
     }
+    if (data.containsKey('original_hash')) {
+      context.handle(
+        _originalHashMeta,
+        originalHash.isAcceptableOrUnknown(
+          data['original_hash']!,
+          _originalHashMeta,
+        ),
+      );
+    }
+    if (data.containsKey('crop_json')) {
+      context.handle(
+        _cropJsonMeta,
+        cropJson.isAcceptableOrUnknown(data['crop_json']!, _cropJsonMeta),
+      );
+    }
     return context;
   }
 
@@ -640,6 +679,14 @@ class $RefItemsTable extends RefItems with TableInfo<$RefItemsTable, RefItem> {
         DriftSqlType.string,
         data['${effectivePrefix}text_content'],
       ),
+      originalHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_hash'],
+      ),
+      cropJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}crop_json'],
+      ),
     );
   }
 
@@ -666,6 +713,8 @@ class RefItem extends DataClass implements Insertable<RefItem> {
   final DateTime? deletedAt;
   final int? sourceTimestampMs;
   final String? textContent;
+  final String? originalHash;
+  final String? cropJson;
   const RefItem({
     required this.id,
     required this.kind,
@@ -683,6 +732,8 @@ class RefItem extends DataClass implements Insertable<RefItem> {
     this.deletedAt,
     this.sourceTimestampMs,
     this.textContent,
+    this.originalHash,
+    this.cropJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -725,6 +776,12 @@ class RefItem extends DataClass implements Insertable<RefItem> {
     if (!nullToAbsent || textContent != null) {
       map['text_content'] = Variable<String>(textContent);
     }
+    if (!nullToAbsent || originalHash != null) {
+      map['original_hash'] = Variable<String>(originalHash);
+    }
+    if (!nullToAbsent || cropJson != null) {
+      map['crop_json'] = Variable<String>(cropJson);
+    }
     return map;
   }
 
@@ -766,6 +823,12 @@ class RefItem extends DataClass implements Insertable<RefItem> {
       textContent: textContent == null && nullToAbsent
           ? const Value.absent()
           : Value(textContent),
+      originalHash: originalHash == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalHash),
+      cropJson: cropJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cropJson),
     );
   }
 
@@ -791,6 +854,8 @@ class RefItem extends DataClass implements Insertable<RefItem> {
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       sourceTimestampMs: serializer.fromJson<int?>(json['sourceTimestampMs']),
       textContent: serializer.fromJson<String?>(json['textContent']),
+      originalHash: serializer.fromJson<String?>(json['originalHash']),
+      cropJson: serializer.fromJson<String?>(json['cropJson']),
     );
   }
   @override
@@ -813,6 +878,8 @@ class RefItem extends DataClass implements Insertable<RefItem> {
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'sourceTimestampMs': serializer.toJson<int?>(sourceTimestampMs),
       'textContent': serializer.toJson<String?>(textContent),
+      'originalHash': serializer.toJson<String?>(originalHash),
+      'cropJson': serializer.toJson<String?>(cropJson),
     };
   }
 
@@ -833,6 +900,8 @@ class RefItem extends DataClass implements Insertable<RefItem> {
     Value<DateTime?> deletedAt = const Value.absent(),
     Value<int?> sourceTimestampMs = const Value.absent(),
     Value<String?> textContent = const Value.absent(),
+    Value<String?> originalHash = const Value.absent(),
+    Value<String?> cropJson = const Value.absent(),
   }) => RefItem(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -852,6 +921,8 @@ class RefItem extends DataClass implements Insertable<RefItem> {
         ? sourceTimestampMs.value
         : this.sourceTimestampMs,
     textContent: textContent.present ? textContent.value : this.textContent,
+    originalHash: originalHash.present ? originalHash.value : this.originalHash,
+    cropJson: cropJson.present ? cropJson.value : this.cropJson,
   );
   RefItem copyWithCompanion(RefItemsCompanion data) {
     return RefItem(
@@ -875,6 +946,10 @@ class RefItem extends DataClass implements Insertable<RefItem> {
       textContent: data.textContent.present
           ? data.textContent.value
           : this.textContent,
+      originalHash: data.originalHash.present
+          ? data.originalHash.value
+          : this.originalHash,
+      cropJson: data.cropJson.present ? data.cropJson.value : this.cropJson,
     );
   }
 
@@ -896,7 +971,9 @@ class RefItem extends DataClass implements Insertable<RefItem> {
           ..write('updatedAt: $updatedAt, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('sourceTimestampMs: $sourceTimestampMs, ')
-          ..write('textContent: $textContent')
+          ..write('textContent: $textContent, ')
+          ..write('originalHash: $originalHash, ')
+          ..write('cropJson: $cropJson')
           ..write(')'))
         .toString();
   }
@@ -919,6 +996,8 @@ class RefItem extends DataClass implements Insertable<RefItem> {
     deletedAt,
     sourceTimestampMs,
     textContent,
+    originalHash,
+    cropJson,
   );
   @override
   bool operator ==(Object other) =>
@@ -939,7 +1018,9 @@ class RefItem extends DataClass implements Insertable<RefItem> {
           other.updatedAt == this.updatedAt &&
           other.deletedAt == this.deletedAt &&
           other.sourceTimestampMs == this.sourceTimestampMs &&
-          other.textContent == this.textContent);
+          other.textContent == this.textContent &&
+          other.originalHash == this.originalHash &&
+          other.cropJson == this.cropJson);
 }
 
 class RefItemsCompanion extends UpdateCompanion<RefItem> {
@@ -959,6 +1040,8 @@ class RefItemsCompanion extends UpdateCompanion<RefItem> {
   final Value<DateTime?> deletedAt;
   final Value<int?> sourceTimestampMs;
   final Value<String?> textContent;
+  final Value<String?> originalHash;
+  final Value<String?> cropJson;
   final Value<int> rowid;
   const RefItemsCompanion({
     this.id = const Value.absent(),
@@ -977,6 +1060,8 @@ class RefItemsCompanion extends UpdateCompanion<RefItem> {
     this.deletedAt = const Value.absent(),
     this.sourceTimestampMs = const Value.absent(),
     this.textContent = const Value.absent(),
+    this.originalHash = const Value.absent(),
+    this.cropJson = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   RefItemsCompanion.insert({
@@ -996,6 +1081,8 @@ class RefItemsCompanion extends UpdateCompanion<RefItem> {
     this.deletedAt = const Value.absent(),
     this.sourceTimestampMs = const Value.absent(),
     this.textContent = const Value.absent(),
+    this.originalHash = const Value.absent(),
+    this.cropJson = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        kind = Value(kind),
@@ -1018,6 +1105,8 @@ class RefItemsCompanion extends UpdateCompanion<RefItem> {
     Expression<DateTime>? deletedAt,
     Expression<int>? sourceTimestampMs,
     Expression<String>? textContent,
+    Expression<String>? originalHash,
+    Expression<String>? cropJson,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1037,6 +1126,8 @@ class RefItemsCompanion extends UpdateCompanion<RefItem> {
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (sourceTimestampMs != null) 'source_timestamp_ms': sourceTimestampMs,
       if (textContent != null) 'text_content': textContent,
+      if (originalHash != null) 'original_hash': originalHash,
+      if (cropJson != null) 'crop_json': cropJson,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1058,6 +1149,8 @@ class RefItemsCompanion extends UpdateCompanion<RefItem> {
     Value<DateTime?>? deletedAt,
     Value<int?>? sourceTimestampMs,
     Value<String?>? textContent,
+    Value<String?>? originalHash,
+    Value<String?>? cropJson,
     Value<int>? rowid,
   }) {
     return RefItemsCompanion(
@@ -1077,6 +1170,8 @@ class RefItemsCompanion extends UpdateCompanion<RefItem> {
       deletedAt: deletedAt ?? this.deletedAt,
       sourceTimestampMs: sourceTimestampMs ?? this.sourceTimestampMs,
       textContent: textContent ?? this.textContent,
+      originalHash: originalHash ?? this.originalHash,
+      cropJson: cropJson ?? this.cropJson,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1132,6 +1227,12 @@ class RefItemsCompanion extends UpdateCompanion<RefItem> {
     if (textContent.present) {
       map['text_content'] = Variable<String>(textContent.value);
     }
+    if (originalHash.present) {
+      map['original_hash'] = Variable<String>(originalHash.value);
+    }
+    if (cropJson.present) {
+      map['crop_json'] = Variable<String>(cropJson.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1157,6 +1258,8 @@ class RefItemsCompanion extends UpdateCompanion<RefItem> {
           ..write('deletedAt: $deletedAt, ')
           ..write('sourceTimestampMs: $sourceTimestampMs, ')
           ..write('textContent: $textContent, ')
+          ..write('originalHash: $originalHash, ')
+          ..write('cropJson: $cropJson, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3827,6 +3930,8 @@ typedef $$RefItemsTableCreateCompanionBuilder =
       Value<DateTime?> deletedAt,
       Value<int?> sourceTimestampMs,
       Value<String?> textContent,
+      Value<String?> originalHash,
+      Value<String?> cropJson,
       Value<int> rowid,
     });
 typedef $$RefItemsTableUpdateCompanionBuilder =
@@ -3847,6 +3952,8 @@ typedef $$RefItemsTableUpdateCompanionBuilder =
       Value<DateTime?> deletedAt,
       Value<int?> sourceTimestampMs,
       Value<String?> textContent,
+      Value<String?> originalHash,
+      Value<String?> cropJson,
       Value<int> rowid,
     });
 
@@ -4014,6 +4121,16 @@ class $$RefItemsTableFilterComposer
 
   ColumnFilters<String> get textContent => $composableBuilder(
     column: $table.textContent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalHash => $composableBuilder(
+    column: $table.originalHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cropJson => $composableBuilder(
+    column: $table.cropJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4206,6 +4323,16 @@ class $$RefItemsTableOrderingComposer
     column: $table.textContent,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get originalHash => $composableBuilder(
+    column: $table.originalHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cropJson => $composableBuilder(
+    column: $table.cropJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$RefItemsTableAnnotationComposer
@@ -4268,6 +4395,14 @@ class $$RefItemsTableAnnotationComposer
     column: $table.textContent,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get originalHash => $composableBuilder(
+    column: $table.originalHash,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get cropJson =>
+      $composableBuilder(column: $table.cropJson, builder: (column) => column);
 
   Expression<T> refItemTagsRefs<T extends Object>(
     Expression<T> Function($$RefItemTagsTableAnnotationComposer a) f,
@@ -4419,6 +4554,8 @@ class $$RefItemsTableTableManager
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int?> sourceTimestampMs = const Value.absent(),
                 Value<String?> textContent = const Value.absent(),
+                Value<String?> originalHash = const Value.absent(),
+                Value<String?> cropJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefItemsCompanion(
                 id: id,
@@ -4437,6 +4574,8 @@ class $$RefItemsTableTableManager
                 deletedAt: deletedAt,
                 sourceTimestampMs: sourceTimestampMs,
                 textContent: textContent,
+                originalHash: originalHash,
+                cropJson: cropJson,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4457,6 +4596,8 @@ class $$RefItemsTableTableManager
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int?> sourceTimestampMs = const Value.absent(),
                 Value<String?> textContent = const Value.absent(),
+                Value<String?> originalHash = const Value.absent(),
+                Value<String?> cropJson = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RefItemsCompanion.insert(
                 id: id,
@@ -4475,6 +4616,8 @@ class $$RefItemsTableTableManager
                 deletedAt: deletedAt,
                 sourceTimestampMs: sourceTimestampMs,
                 textContent: textContent,
+                originalHash: originalHash,
+                cropJson: cropJson,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

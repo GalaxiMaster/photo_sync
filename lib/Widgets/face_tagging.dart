@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:photo_sync/Widgets/snack_bars.dart';
 import 'package:photo_sync/models/immich_models.dart';
 import 'package:photo_sync/provider/gallary_provider.dart';
 import 'package:photo_sync/provider/people_provider.dart';
@@ -439,19 +440,13 @@ class _PersonPickerSheetState extends ConsumerState<_PersonPickerSheet> {
       );
       if (mounted) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Assigned to ${person.name}'),
-          backgroundColor: Colors.green.shade700,
-        ));
+        showSuccessSnackbar('Assigned to ${person.name}');
         widget.onDone();
       }
     } catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.red.shade700,
-        ));
+        showErrorSnackbar('Error: $e');
       }
     }
   }

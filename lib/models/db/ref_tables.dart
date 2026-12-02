@@ -22,7 +22,8 @@ class RefItems extends Table {
   DateTimeColumn get deletedAt => dateTime().nullable()();
   IntColumn get sourceTimestampMs => integer().nullable()();
   TextColumn get textContent => text().nullable()();
-
+  TextColumn get originalHash => text().nullable()(); // set once cropped
+  TextColumn get cropJson => text().nullable()();     // "[l,t,r,b]" normalised 0..1
   @override
   Set<Column> get primaryKey => {id};
 }

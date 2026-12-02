@@ -30,7 +30,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   Future<SettingsTableData?> getSettings() => (select(settingsTable)..where((t) => t.id.equals(1))).getSingleOrNull();
 
@@ -41,30 +41,12 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
     },
     onUpgrade: (m, from, to) async {
-      if (from < 4) {
-        await m.createTable(refFeedback);
+      if (from < 5) {
+        await m.addColumn(refItems, refItems.originalHash);
+        await m.addColumn(refItems, refItems.cropJson);
       }
     },
   );
-  Future<void> _addIfMissing(
-      Migrator m, TableInfo table, GeneratedColumn column) async {
-    final rows =
-        await customSelect('PRAGMA table_info(${table.actualTableName})').get();
-    final existing = rows.map((r) => r.read<String>('name')).toSet();
-    if (!existing.contains(column.name)) {
-      await m.addColumn(table, column);
-    }
-  }
-  Future<void> _makeTagIdsDeterministic() async {
-    for (final t in await select(refTags).get()) {
-      final newId = tagIdFor(t.name);
-      if (newId == t.id) continue;
-      await (update(refItemTags)..where((x) => x.tagId.equals(t.id)))
-          .write(RefItemTagsCompanion(tagId: Value(newId)));
-      await (update(refTags)..where((x) => x.id.equals(t.id)))
-          .write(RefTagsCompanion(id: Value(newId)));
-    }
-  }
   // // Cache — basic CRUD
   // Future<List<PhotoCacheTableData>> getAllPhotos() =>
   //     select(photoCacheTable).get();

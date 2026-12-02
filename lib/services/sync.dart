@@ -178,11 +178,12 @@ class SyncService {
 
   /// Upload originals the server doesn't have. Items whose blob can't be
   /// uploaded are held back so other devices never see an item with no image.
-  Future<List<Map<String, dynamic>>> _withBlobsUploaded(
-      List<Map<String, dynamic>> rows) async {
+  Future<List<Map<String, dynamic>>> _withBlobsUploaded(List<Map<String, dynamic>> rows) async {
     final hashes = {
-      for (final r in rows)
-        if (r['blob_hash'] is String) r['blob_hash'] as String
+      for (final r in rows) ...[
+        if (r['blob_hash'] is String) r['blob_hash'] as String,
+        if (r['original_hash'] is String) r['original_hash'] as String,
+      ]
     };
     if (hashes.isEmpty) return rows;
 

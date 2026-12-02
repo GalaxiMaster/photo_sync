@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/Widgets/Side_Panels/photo_info_panel.dart';
 import 'package:photo_sync/models/app_settings_models.dart';
 import 'package:photo_sync/pages/ref_board/item/note_page.dart';
+import 'package:photo_sync/services/ref_item_actions.dart';
 import '../../../provider/ref_providers.dart';
 import 'guide_painter.dart';
 
@@ -176,6 +177,16 @@ class _ItemPageState extends ConsumerState<ItemPage> {
                         ),
                     ],
                   ),
+                if (it.kind == 'image' && it.blobHash != null)
+                  IconButton(
+                    tooltip: 'Crop',
+                    icon: Icon(
+                      Icons.crop,
+                      color: Colors.white,
+                    ),
+                    onPressed: () => cropItem(context, ref, it),
+                  ),
+                  
                 IconButton(
                   tooltip: 'Info',
                   icon: Icon(
@@ -246,3 +257,4 @@ class _Viewer extends ConsumerWidget {
     );
   }
 }
+

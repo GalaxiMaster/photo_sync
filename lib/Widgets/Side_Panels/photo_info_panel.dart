@@ -19,7 +19,7 @@ import 'package:photo_sync/provider/people_provider.dart';
 import 'package:photo_sync/provider/tag_provider.dart';
 import 'package:photo_sync/services/api_service.dart';
 import 'package:photo_sync/services/ml.dart';
-import 'package:photo_sync/services/ml_feedback.dart';
+import 'package:photo_sync/services/ref_item_actions.dart';
 
 part 'photo_ref_info_panel.dart';
 
