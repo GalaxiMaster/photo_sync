@@ -2,9 +2,12 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/Widgets/Side_Panels/menu_panel.dart';
+import 'package:photo_sync/Widgets/Side_Panels/photo_info_panel.dart';
+import 'package:photo_sync/Widgets/add_tag_dialogue.dart';
 import 'package:photo_sync/Widgets/delete_confirmation.dart';
 import 'package:photo_sync/Widgets/search_popup.dart';
 import 'package:photo_sync/Widgets/snack_bars.dart';
+import 'package:photo_sync/models/app_settings_models.dart';
 import 'package:photo_sync/pages/explore.dart';
 import 'package:photo_sync/pages/gallary_screen.dart';
 import 'package:photo_sync/pages/person_page.dart';
@@ -318,6 +321,8 @@ class PhotoRefSelectBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cropSync = ref.watch(cropSyncProvider);
+    final tags = ref.watch(refCommonTagsProvider(selection.toList())).value;
+    final allTags = ref.watch(tagCountsProvider).value?.map((e) => e.tag).toList() ?? const <RefTag>[];
 
     return Row(
       children: [
@@ -335,10 +340,23 @@ class PhotoRefSelectBar extends StatelessWidget {
         IconButton(
           onPressed: () async {
             try {
-              
+              final tag = await showDialog<String>(
+                context: context,
+                builder: (_) => AddTagDialog(
+                  suggestions: [for (final t in allTags) t.name],
+                  exclude: tags != null ? {...tags.map((t) => t.name.toLowerCase())} : const <String>{},
+                  decoration: referenceInputDecoration('Tag name'),
+                ),
+              );
+              if (tag != null && tag.trim().isNotEmpty && context.mounted) {
+                for (final itemId in selection) {
+                  await ref.read(refDaoProvider).addTag(itemId, tag.trim());
+                }
+              }
+              ref.read(selectionProvider(selectionScope).notifier).clear();
             } catch (e) {
               if (!context.mounted) return;
-              showErrorSnackbar('Failed to delete selected items. Please try again:\n$e');
+              showErrorSnackbar('Failed to add tags to selected items. Please try again:\n$e');
             }
           },
           visualDensity: VisualDensity.compact,

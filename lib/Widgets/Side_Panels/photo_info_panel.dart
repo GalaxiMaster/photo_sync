@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:photo_sync/Widgets/add_tag_dialogue.dart';
 import 'package:photo_sync/Widgets/date_popup.dart';
 import 'package:photo_sync/Widgets/map_view.dart';
 import 'package:photo_sync/Widgets/tag_dialogue_popups.dart';
@@ -33,7 +34,7 @@ final _placeNameProvider = FutureProvider.family<String?, (double, double)>((
 
 const _referencePanelColor = Color(0xFF1A1A1A);
 
-InputDecoration _referenceInputDecoration(String hint) => InputDecoration(
+InputDecoration referenceInputDecoration(String hint) => InputDecoration(
   hintText: hint,
   hintStyle: const TextStyle(color: Colors.white38),
   isDense: true,

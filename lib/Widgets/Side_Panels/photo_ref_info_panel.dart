@@ -33,35 +33,22 @@ class ReferenceInfoView extends ConsumerWidget {
     required this.onRemoveTag,
   });
 
-  Future<void> _promptAddTag(BuildContext context) async {
-    tagController.clear();
+  Future<void> _promptAddTag(
+    BuildContext context,
+    List<RefTag> remainingTags,
+    List<RefTag> allTags, // new: every tag in the library
+  ) async {
     final tag = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color.fromRGBO(19, 19, 20, 1),
-        title: const Text('Add tag'),
-        content: TextField(
-          controller: tagController,
-          autofocus: true,
-          style: const TextStyle(color: Colors.white),
-          decoration: _referenceInputDecoration('Tag name'),
-          onSubmitted: (value) => Navigator.of(dialogContext).pop(value),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.of(dialogContext).pop(tagController.text),
-            child: const Text('Add'),
-          ),
-        ],
+      builder: (_) => AddTagDialog(
+        suggestions: [for (final t in allTags) t.name],
+        exclude: {for (final t in remainingTags) t.name.toLowerCase()}, // see note below
+        decoration: referenceInputDecoration('Tag name'),
       ),
     );
-    if (tag != null && context.mounted) await onAddTag(tag);
+    if (tag != null && tag.trim().isNotEmpty && context.mounted) await onAddTag(tag);
   }
+
   Color _hex(String h) => Color(int.parse(h.substring(1), radix: 16) | 0xFF000000);
 
   Widget _section(BuildContext context, String title, Widget child) => Padding(
@@ -85,6 +72,7 @@ class ReferenceInfoView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tags = ref.watch(refItemTagsProvider(item.id));
+    final allTags = ref.watch(tagCountsProvider).value?.map((e) => e.tag).toList() ?? const <RefTag>[];
     final note = ref.watch(refNoteProvider(item.id));
 
     // for ai labels
@@ -265,7 +253,7 @@ class ReferenceInfoView extends ConsumerWidget {
                       Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          onTap: () => _promptAddTag(context),
+                          onTap: () => _promptAddTag(context, tags.value ?? const <RefTag>[], allTags),
                           borderRadius: BorderRadius.circular(10),
                           child: const Padding(
                             padding: EdgeInsets.all(8),
@@ -297,7 +285,7 @@ class ReferenceInfoView extends ConsumerWidget {
                     minLines: 5,
                     maxLines: 14,
                     onChanged: onNoteChanged,
-                    decoration: _referenceInputDecoration(
+                    decoration: referenceInputDecoration(
                       'Why you saved this, what to study…',
                     ),
                   ),

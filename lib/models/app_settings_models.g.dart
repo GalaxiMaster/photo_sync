@@ -1460,6 +1460,7 @@ class RefTag extends DataClass implements Insertable<RefTag> {
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
+  
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;

@@ -72,3 +72,4 @@ LazyDatabase _openConnection() {
       : NativeDatabase.createInBackground(paths.databaseFile);
   });
 }
+

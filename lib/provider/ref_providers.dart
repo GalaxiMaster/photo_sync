@@ -39,8 +39,14 @@ final refItemProvider = StreamProvider.family<RefItem?, String>(
 final refItemTagsProvider = StreamProvider.family<List<RefTag>, String>(
     (ref, id) => ref.watch(refDaoProvider).watchTags(id));
 
+final refCommonTagsProvider = StreamProvider.family<List<RefTag>, List<String>>(
+    (ref, itemIds) => ref.watch(refDaoProvider).watchCommonTags(itemIds));
+
 final refNoteProvider = StreamProvider.family<RefNote?, String>(
     (ref, id) => ref.watch(refDaoProvider).watchNote(id));
 
 final refBoardsProvider = StreamProvider<List<RefBoard>>(
     (ref) => ref.watch(refDaoProvider).watchBoards());
+
+final tagCountsProvider = StreamProvider.autoDispose<List<TagCount>>(
+    (ref) => ref.watch(refDaoProvider).watchTagCounts());

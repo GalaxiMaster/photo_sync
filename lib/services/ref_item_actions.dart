@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_sync/Widgets/snack_bars.dart';
 import 'package:photo_sync/pages/ref_board/item/crop_screen.dart';
+import 'package:photo_sync/provider/crop_sync_provider.dart';
 import 'package:photo_sync/provider/ref_providers.dart';
 import 'package:photo_sync/services/crop_service.dart';
 import 'package:photo_sync/services/sync.dart';
@@ -60,23 +61,35 @@ Future<void> cropItem(BuildContext context, WidgetRef ref, RefItem item) async {
   }
 }
 
-Future<void> syncCrops(Ref ref, String targetId, List<String> itemIds, {required void Function(int, int) onProgress}) async {
+Future<void> syncCrops(
+  Ref ref,
+  String targetId,
+  List<String> itemIds, {
+  required void Function(int, int) onProgress,
+  CropCancelToken? cancelToken,
+}) async {
   try {
     final target = (await ref.read(refDaoProvider).itemsByIds([targetId])).first;
     final items = (await ref.read(refDaoProvider).itemsByIds(itemIds)).toList();
 
     final hash = items.first.originalHash ?? items.first.blobHash;
-    if (items.every((item) => item.kind != 'image') || hash == null) throw Exception ('No valid image items to sync');
+    if (items.every((item) => item.kind != 'image') || hash == null) {
+      throw Exception('No valid image items to sync');
+    }
 
     final spec = specOf(target);
     if (spec == null) return;
-    await (await ref.read(cropServiceProvider.future)).applyToMany(
-      items, 
+
+    final result = await (await ref.read(cropServiceProvider.future)).applyToMany(
+      items,
       spec,
-      onProgress: (done, total) => onProgress(done, total),
+      cancelToken: cancelToken,
+      onProgress: onProgress,
     );
 
-    _syncSoon(ref.read(syncServiceProvider.future)); // helper from the feedback step
+    if (result.cancelled) return;
+
+    _syncSoon(ref.read(syncServiceProvider.future));
     showSuccessSnackbar('Crop applied');
   } on StateError catch (e) {
     showErrorSnackbar('Crop failed, target item not found: $e');

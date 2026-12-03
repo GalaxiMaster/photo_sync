@@ -8,6 +8,12 @@ part 'ref_dao.g.dart';
 
 const _uuid = Uuid();
 
+class TagCount {
+  const TagCount(this.tag, this.count);
+  final RefTag tag;
+  final int count;
+}
+
 String tagIdFor(String name) => _uuid.v5(Namespace.url.value, 'photoref:tag:$name');
 
 /// All Photo Ref queries. Hangs off the shared AppDatabase as `db.refDao`.
@@ -38,6 +44,42 @@ class RefDao extends DatabaseAccessor<AppDatabase> with _$RefDaoMixin {
       ..where(refItemTags.itemId.equals(itemId) & refItemTags.deletedAt.isNull())
       ..orderBy([OrderingTerm.asc(refTags.name)]);
     return q.watch().map((rows) => rows.map((r) => r.readTable(refTags)).toList());
+  }
+
+  Stream<List<RefTag>> watchCommonTags(List<String> itemIds) {
+    final ids = itemIds.toSet().toList();
+    if (ids.isEmpty) return Stream.value(const <RefTag>[]);
+
+    final count = refItemTags.itemId.count(distinct: true);
+    final q = select(refTags).join([
+      innerJoin(refItemTags, refItemTags.tagId.equalsExp(refTags.id)),
+    ])
+      ..where(refItemTags.itemId.isIn(ids) & refItemTags.deletedAt.isNull())
+      ..groupBy([refTags.id], having: count.equals(ids.length))
+      ..orderBy([OrderingTerm.asc(refTags.name)]);
+
+    return q.watch().map((rows) => [for (final r in rows) r.readTable(refTags)]);
+  }
+
+  Stream<List<TagCount>> watchTagCounts() {
+    final count = refItemTags.itemId.count(distinct: true);
+    final q = select(refTags).join([
+      innerJoin(
+        refItemTags,
+        refItemTags.tagId.equalsExp(refTags.id) & refItemTags.deletedAt.isNull(),
+      ),
+      innerJoin(
+        refItems,
+        refItems.id.equalsExp(refItemTags.itemId) & refItems.deletedAt.isNull(),
+      ),
+    ])
+      ..addColumns([count])
+      ..groupBy([refTags.id])
+      ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(refTags.name)]);
+
+    return q.watch().map((rows) => [
+          for (final r in rows) TagCount(r.readTable(refTags), r.read(count) ?? 0),
+        ]);
   }
 
   // Keyword search over title, body, notes, tags and URL.
