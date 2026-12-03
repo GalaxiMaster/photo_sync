@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:photo_sync/models/app_settings_models.dart';
 import 'package:photo_sync/models/blob_store.dart';
 import 'package:photo_sync/models/db/ref_dao.dart';
+import 'package:photo_sync/provider/crop_sync_provider.dart';
 import 'package:photo_sync/provider/ref_providers.dart';
 // + your imports for RefDao, RefItem, RefItemsCompanion, BlobStore, refDaoProvider
 
@@ -120,26 +121,41 @@ class CropService {
       _bake(item, spec.rect, spec.aspect);
 
   /// Sequential on purpose (one big decode at a time). Never throws for a single image.
-  Future<({int ok, List<String> errors})> applyToMany(
+  Future<({int ok, List<String> errors, bool cancelled})> applyToMany(
     List<RefItem> items,
     CropSpec spec, {
     Future<File> Function(String hash)? ensureOriginal,
     void Function(int done, int total)? onProgress,
+    CropCancelToken? cancelToken,
   }) async {
     var ok = 0;
     final errors = <String>[];
+
     for (var i = 0; i < items.length; i++) {
+      if (cancelToken?.isCancelled ?? false) break;
+
       final it = items[i];
+
       try {
         await ensureOriginal?.call(it.originalHash ?? it.blobHash!);
+
+        // Check again in case cancellation happened during ensureOriginal.
+        if (cancelToken?.isCancelled ?? false) break;
+
         await applySpec(it, spec);
         ok++;
       } catch (e) {
         errors.add('${it.id}: $e');
       }
+
       onProgress?.call(i + 1, items.length);
     }
-    return (ok: ok, errors: errors);
+
+    return (
+      ok: ok,
+      errors: errors,
+      cancelled: cancelToken?.isCancelled ?? false,
+    );
   }
 
   Future<void> _bake(RefItem item, Rect n, double? keepAspect) async {
