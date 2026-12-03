@@ -36,7 +36,6 @@ class RefItemGridState extends ConsumerState<RefItemGrid> {
       itemCount: widget.items.length,
       itemBuilder: (_, i)  {
         final item = widget.items[i];
-        debugPrint(label);
         return GestureDetector(
           onSecondaryTapDown: label == null
               ? null

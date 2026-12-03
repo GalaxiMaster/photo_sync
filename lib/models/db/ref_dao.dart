@@ -207,4 +207,15 @@ class RefDao extends DatabaseAccessor<AppDatabase> with _$RefDaoMixin {
         ..where((t) => t.itemId.equals(itemId) & t.deletedAt.isNull()))
       .watch()
       .map((rows) => {for (final r in rows) r.label: r.verdict});
+
+  Stream<RefAnnotation?> watchAnnotation(String itemId) =>
+    (select(refAnnotations)..where((t) => t.itemId.equals(itemId))).watchSingleOrNull();
+
+  Future<void> saveAnnotation(String itemId, String json) =>
+    into(refAnnotations).insertOnConflictUpdate(RefAnnotationsCompanion.insert(
+      itemId: itemId,
+      shapesJson: Value(json),
+      updatedAt: DateTime.now(),
+      syncState: const Value('dirty'),
+    ));
 }
