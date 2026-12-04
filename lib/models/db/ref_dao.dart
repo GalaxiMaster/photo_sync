@@ -106,16 +106,6 @@ class RefDao extends DatabaseAccessor<AppDatabase> with _$RefDaoMixin {
         ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
       .watch();
 
-  Future<void> createBoard(String title) {
-    final now = DateTime.now();
-    return into(refBoards).insert(RefBoardsCompanion.insert(
-      id: _uuid.v4(),
-      title: title,
-      createdAt: now,
-      updatedAt: now,
-    ));
-  }
-
   Future<void> insertItem(RefItemsCompanion c) =>
       into(refItems).insert(c.copyWith(syncState: const Value('dirty')));
 
@@ -218,4 +208,42 @@ class RefDao extends DatabaseAccessor<AppDatabase> with _$RefDaoMixin {
       updatedAt: DateTime.now(),
       syncState: const Value('dirty'),
     ));
+  Future<String> createBoard(String title) async {
+    final id = _uuid.v4();
+    final now = DateTime.now();
+    await into(refBoards).insert(RefBoardsCompanion.insert(
+      id: id,
+      title: title,
+      createdAt: now,
+      updatedAt: now,
+      syncState: const Value('dirty'),
+    ));
+    return id;
+  }
+
+  Future<RefBoard?> getBoard(String id) =>
+      (select(refBoards)..where((t) => t.id.equals(id))).getSingleOrNull();
+
+  Future<void> saveBoardCanvas(String id, String json) =>
+      (update(refBoards)..where((t) => t.id.equals(id))).write(RefBoardsCompanion(
+        canvasJson: Value(json),
+        updatedAt: Value(DateTime.now()),
+        syncState: const Value('dirty'),
+      ));
+
+  Future<void> renameBoard(String id, String title) =>
+      (update(refBoards)..where((t) => t.id.equals(id))).write(RefBoardsCompanion(
+        title: Value(title),
+        updatedAt: Value(DateTime.now()),
+        syncState: const Value('dirty'),
+      ));
+
+  Future<void> softDeleteBoard(String id) {
+    final now = DateTime.now();
+    return (update(refBoards)..where((t) => t.id.equals(id))).write(RefBoardsCompanion(
+      deletedAt: Value(now),
+      updatedAt: Value(now),
+      syncState: const Value('dirty'),
+    ));
+  }
 }

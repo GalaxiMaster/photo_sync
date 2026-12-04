@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/Widgets/Side_Panels/photo_info_panel.dart';
 import 'package:photo_sync/models/app_settings_models.dart';
+import 'package:photo_sync/pages/ref_board/boards/board_screen.dart';
 import 'package:photo_sync/pages/ref_board/item/annotations_screen.dart';
 import 'package:photo_sync/pages/ref_board/item/note_page.dart';
 import 'package:photo_sync/services/ref_item_actions.dart';
@@ -196,6 +197,21 @@ class _ItemPageState extends ConsumerState<ItemPage> {
                     onPressed: () => annotateItem(context, ref, it),
                   ),
                 ],
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final dao = ref.read(refDaoProvider);
+                    final boards = await dao.watchBoards().first;
+                    if (!context.mounted) return;
+                    final id = await pickBoard(context, boards);
+                    if (id == null) return;
+                    await addItemsToBoard(dao, id, [it]);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Added to board')));
+                    }
+                  },
+                  icon: const Icon(Icons.dashboard_customize_outlined),
+                  label: const Text('Add to board'),
+                ),
                 IconButton(
                   tooltip: 'Info',
                   icon: Icon(

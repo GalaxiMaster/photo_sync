@@ -69,7 +69,7 @@ class RefItemTile extends ConsumerWidget {
       content = Image.file(
         blobs.thumbFile(item.blobHash!),
         fit: BoxFit.cover,
-        cacheWidth: 400,
+        cacheWidth: 200,
         frameBuilder: (_, child, frame, wasSync) =>
             wasSync || frame != null ? child : const ColoredBox(color: _kTileColor),
         errorBuilder: (_, _, _) => const Center(
