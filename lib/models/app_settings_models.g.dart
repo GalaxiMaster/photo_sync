@@ -1460,7 +1460,6 @@ class RefTag extends DataClass implements Insertable<RefTag> {
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
-  
   @override
   Map<String, dynamic> toJson({ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
@@ -3880,16 +3879,7 @@ class $$SettingsTableTableTableManager
                 notificationsEnabled: notificationsEnabled,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$SettingsTableTable, SettingsTableData>(table),
-                  BaseReferences<
-                    _$AppDatabase,
-                    $SettingsTableTable,
-                    SettingsTableData
-                  >(db, table, e),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -3965,7 +3955,7 @@ final class $$RefItemsTableReferences
   static MultiTypedResultKey<$RefItemTagsTable, List<RefItemTag>>
   _refItemTagsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.refItemTags,
-    aliasName: 'ref_items__id__ref_item_tags__item_id',
+    aliasName: $_aliasNameGenerator(db.refItems.id, db.refItemTags.itemId),
   );
 
   $$RefItemTagsTableProcessedTableManager get refItemTagsRefs {
@@ -3984,7 +3974,7 @@ final class $$RefItemsTableReferences
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.refNotes,
-    aliasName: 'ref_items__id__ref_notes__item_id',
+    aliasName: $_aliasNameGenerator(db.refItems.id, db.refNotes.itemId),
   );
 
   $$RefNotesTableProcessedTableManager get refNotesRefs {
@@ -4002,7 +3992,7 @@ final class $$RefItemsTableReferences
   static MultiTypedResultKey<$RefAnnotationsTable, List<RefAnnotation>>
   _refAnnotationsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.refAnnotations,
-    aliasName: 'ref_items__id__ref_annotations__item_id',
+    aliasName: $_aliasNameGenerator(db.refItems.id, db.refAnnotations.itemId),
   );
 
   $$RefAnnotationsTableProcessedTableManager get refAnnotationsRefs {
@@ -4020,7 +4010,7 @@ final class $$RefItemsTableReferences
   static MultiTypedResultKey<$RefFeedbackTable, List<RefFeedbackRow>>
   _refFeedbackRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.refFeedback,
-    aliasName: 'ref_items__id__ref_feedback__item_id',
+    aliasName: $_aliasNameGenerator(db.refItems.id, db.refFeedback.itemId),
   );
 
   $$RefFeedbackTableProcessedTableManager get refFeedbackRefs {
@@ -4624,7 +4614,7 @@ class $$RefItemsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$RefItemsTable, RefItem>(table),
+                  e.readTable(table),
                   $$RefItemsTableReferences(db, table, e),
                 ),
               )
@@ -4648,11 +4638,10 @@ class $$RefItemsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (refItemTagsRefs)
-                        await $_getPrefetchedDataByColumns<
+                        await $_getPrefetchedData<
                           RefItem,
                           $RefItemsTable,
-                          RefItemTag,
-                          $RefItemTagsTable
+                          RefItemTag
                         >(
                           currentTable: table,
                           referencedTable: $$RefItemsTableReferences
@@ -4663,16 +4652,17 @@ class $$RefItemsTableTableManager
                                 table,
                                 p0,
                               ).refItemTagsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'item_id',
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.itemId == item.id,
+                              ),
                           typedResults: items,
                         ),
                       if (refNotesRefs)
-                        await $_getPrefetchedDataByColumns<
+                        await $_getPrefetchedData<
                           RefItem,
                           $RefItemsTable,
-                          RefNote,
-                          $RefNotesTable
+                          RefNote
                         >(
                           currentTable: table,
                           referencedTable: $$RefItemsTableReferences
@@ -4683,16 +4673,17 @@ class $$RefItemsTableTableManager
                                 table,
                                 p0,
                               ).refNotesRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'item_id',
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.itemId == item.id,
+                              ),
                           typedResults: items,
                         ),
                       if (refAnnotationsRefs)
-                        await $_getPrefetchedDataByColumns<
+                        await $_getPrefetchedData<
                           RefItem,
                           $RefItemsTable,
-                          RefAnnotation,
-                          $RefAnnotationsTable
+                          RefAnnotation
                         >(
                           currentTable: table,
                           referencedTable: $$RefItemsTableReferences
@@ -4703,16 +4694,17 @@ class $$RefItemsTableTableManager
                                 table,
                                 p0,
                               ).refAnnotationsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'item_id',
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.itemId == item.id,
+                              ),
                           typedResults: items,
                         ),
                       if (refFeedbackRefs)
-                        await $_getPrefetchedDataByColumns<
+                        await $_getPrefetchedData<
                           RefItem,
                           $RefItemsTable,
-                          RefFeedbackRow,
-                          $RefFeedbackTable
+                          RefFeedbackRow
                         >(
                           currentTable: table,
                           referencedTable: $$RefItemsTableReferences
@@ -4723,8 +4715,10 @@ class $$RefItemsTableTableManager
                                 table,
                                 p0,
                               ).refFeedbackRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'item_id',
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.itemId == item.id,
+                              ),
                           typedResults: items,
                         ),
                     ];
@@ -4780,7 +4774,7 @@ final class $$RefTagsTableReferences
   static MultiTypedResultKey<$RefItemTagsTable, List<RefItemTag>>
   _refItemTagsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.refItemTags,
-    aliasName: 'ref_tags__id__ref_item_tags__tag_id',
+    aliasName: $_aliasNameGenerator(db.refTags.id, db.refItemTags.tagId),
   );
 
   $$RefItemTagsTableProcessedTableManager get refItemTagsRefs {
@@ -5002,7 +4996,7 @@ class $$RefTagsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$RefTagsTable, RefTag>(table),
+                  e.readTable(table),
                   $$RefTagsTableReferences(db, table, e),
                 ),
               )
@@ -5015,11 +5009,10 @@ class $$RefTagsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (refItemTagsRefs)
-                    await $_getPrefetchedDataByColumns<
+                    await $_getPrefetchedData<
                       RefTag,
                       $RefTagsTable,
-                      RefItemTag,
-                      $RefItemTagsTable
+                      RefItemTag
                     >(
                       currentTable: table,
                       referencedTable: $$RefTagsTableReferences
@@ -5029,8 +5022,8 @@ class $$RefTagsTableTableManager
                         table,
                         p0,
                       ).refItemTagsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'tag_id',
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where((e) => e.tagId == item.id),
                       typedResults: items,
                     ),
                 ];
@@ -5078,8 +5071,8 @@ final class $$RefItemTagsTableReferences
     extends BaseReferences<_$AppDatabase, $RefItemTagsTable, RefItemTag> {
   $$RefItemTagsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $RefItemsTable _itemIdTable(_$AppDatabase db) =>
-      db.refItems.createAlias('ref_item_tags__item_id__ref_items__id');
+  static $RefItemsTable _itemIdTable(_$AppDatabase db) => db.refItems
+      .createAlias($_aliasNameGenerator(db.refItemTags.itemId, db.refItems.id));
 
   $$RefItemsTableProcessedTableManager get itemId {
     final $_column = $_itemColumn<String>('item_id')!;
@@ -5095,8 +5088,9 @@ final class $$RefItemTagsTableReferences
     );
   }
 
-  static $RefTagsTable _tagIdTable(_$AppDatabase db) =>
-      db.refTags.createAlias('ref_item_tags__tag_id__ref_tags__id');
+  static $RefTagsTable _tagIdTable(_$AppDatabase db) => db.refTags.createAlias(
+    $_aliasNameGenerator(db.refItemTags.tagId, db.refTags.id),
+  );
 
   $$RefTagsTableProcessedTableManager get tagId {
     final $_column = $_itemColumn<String>('tag_id')!;
@@ -5381,7 +5375,7 @@ class $$RefItemTagsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$RefItemTagsTable, RefItemTag>(table),
+                  e.readTable(table),
                   $$RefItemTagsTableReferences(db, table, e),
                 ),
               )
@@ -5479,8 +5473,8 @@ final class $$RefNotesTableReferences
     extends BaseReferences<_$AppDatabase, $RefNotesTable, RefNote> {
   $$RefNotesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $RefItemsTable _itemIdTable(_$AppDatabase db) =>
-      db.refItems.createAlias('ref_notes__item_id__ref_items__id');
+  static $RefItemsTable _itemIdTable(_$AppDatabase db) => db.refItems
+      .createAlias($_aliasNameGenerator(db.refNotes.itemId, db.refItems.id));
 
   $$RefItemsTableProcessedTableManager get itemId {
     final $_column = $_itemColumn<String>('item_id')!;
@@ -5692,7 +5686,7 @@ class $$RefNotesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$RefNotesTable, RefNote>(table),
+                  e.readTable(table),
                   $$RefNotesTableReferences(db, table, e),
                 ),
               )
@@ -5782,7 +5776,9 @@ final class $$RefAnnotationsTableReferences
   );
 
   static $RefItemsTable _itemIdTable(_$AppDatabase db) =>
-      db.refItems.createAlias('ref_annotations__item_id__ref_items__id');
+      db.refItems.createAlias(
+        $_aliasNameGenerator(db.refAnnotations.itemId, db.refItems.id),
+      );
 
   $$RefItemsTableProcessedTableManager get itemId {
     final $_column = $_itemColumn<String>('item_id')!;
@@ -5998,7 +5994,7 @@ class $$RefAnnotationsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$RefAnnotationsTable, RefAnnotation>(table),
+                  e.readTable(table),
                   $$RefAnnotationsTableReferences(db, table, e),
                 ),
               )
@@ -6276,16 +6272,7 @@ class $$RefBoardsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$RefBoardsTable, RefBoard>(table),
-                  BaseReferences<_$AppDatabase, $RefBoardsTable, RefBoard>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6425,16 +6412,7 @@ class $$SyncMetaTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$SyncMetaTable, SyncMetaRow>(table),
-                  BaseReferences<_$AppDatabase, $SyncMetaTable, SyncMetaRow>(
-                    db,
-                    table,
-                    e,
-                  ),
-                ),
-              )
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6480,8 +6458,8 @@ final class $$RefFeedbackTableReferences
     extends BaseReferences<_$AppDatabase, $RefFeedbackTable, RefFeedbackRow> {
   $$RefFeedbackTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $RefItemsTable _itemIdTable(_$AppDatabase db) =>
-      db.refItems.createAlias('ref_feedback__item_id__ref_items__id');
+  static $RefItemsTable _itemIdTable(_$AppDatabase db) => db.refItems
+      .createAlias($_aliasNameGenerator(db.refFeedback.itemId, db.refItems.id));
 
   $$RefItemsTableProcessedTableManager get itemId {
     final $_column = $_itemColumn<String>('item_id')!;
@@ -6727,7 +6705,7 @@ class $$RefFeedbackTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable<$RefFeedbackTable, RefFeedbackRow>(table),
+                  e.readTable(table),
                   $$RefFeedbackTableReferences(db, table, e),
                 ),
               )

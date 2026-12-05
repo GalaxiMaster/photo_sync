@@ -1,4 +1,4 @@
-package com.example.photo_sync
+package com.dylanj.photo_sync
 
 import io.flutter.embedding.android.FlutterActivity
 

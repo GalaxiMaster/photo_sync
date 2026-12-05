@@ -21,6 +21,8 @@ List<String> getWindowsDrives() {
 }
 
 List<Map<String, String>> getRemovableDrives() {
+  if (!Platform.isWindows) return [];
+
   final drives = <Map<String, String>>[];
 
   final Win32Result(:value) = GetLogicalDrives();

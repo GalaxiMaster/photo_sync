@@ -17,8 +17,8 @@ const double _kTileSpacing = 2.0;
 const double _kHeaderHeight = 32.0;
 const double _kScrubberWidth = 36.0;
 
-const _kGridDelegate = SliverGridDelegateWithFixedCrossAxisCount(
-  crossAxisCount: _kCrossAxisCount,
+const _kGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+  maxCrossAxisExtent: 100.0,
   crossAxisSpacing: _kTileSpacing,
   mainAxisSpacing: _kTileSpacing,
 );
