@@ -21,14 +21,17 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
     return Expanded(
       child: peopleAsync.when(
         data: (people){
-          return LayoutBuilder(
-            builder: (context, constraints) {
-              final itemCount = 12;
-              const padding = 24.0;
-              final separators = (itemCount - 1) * 12.0;
-              final itemWidth = (constraints.maxWidth - padding - separators) / itemCount;
-
-              return PersonBox(people: people, itemWidth: itemWidth);
+          return GridView.builder(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 150,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              mainAxisExtent: 120,
+            ),
+            itemCount: people.length,
+            itemBuilder: (context, index) {
+              final person = people[index];
+              return PersonBox(person: person, itemWidth: 100);
             },
           );
         }, 
@@ -42,68 +45,56 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
 class PersonBox extends ConsumerWidget {
   const PersonBox({
     super.key,
-    required this.people,
+    required this.person,
     required this.itemWidth,
   });
 
-  final List<ImmichPerson> people;
+  final ImmichPerson person;
   final double itemWidth;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return GestureDetector(
-      child: SizedBox(
-        height: 90,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          itemCount: people.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
-          itemBuilder: (context, index) {
-            final person = people[index];
-            return MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: GestureDetector(
-                onTap: (){
-                  ref.read(galleryBucketProvider.notifier).loadCloud(personId: person.id);
-                  ref.read(appBodyProvider.notifier).goToPerson(person);
-                },
-                child: SizedBox(
-                  width: itemWidth,
-                  child: Column(
-                    children: [
-                      Stack(
-                        children: [
-                          CircleAvatar(
-                            radius: itemWidth / 2 - 4,
-                            foregroundImage: CachedNetworkImageProvider(
-                              person.thumbnailUrl(ImmichConfig.baseUrl),
-                              headers: {'x-api-key': ImmichConfig.apiKey},
-                            ),
-                            child: Text(person.name.isNotEmpty ? person.name[0] : '?'),
-                          ),
-                          if (person.isFavorite)
-                          Positioned(
-                            bottom: 5,
-                            right: 10,
-                            child: Icon(Icons.favorite, color: Color(0xffe4443e),),
-                          )
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        person.name.isEmpty ? 'Unknown' : person.name,
-                        textAlign: TextAlign.center,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: (){
+            ref.read(galleryBucketProvider.notifier).loadCloud(personId: person.id);
+            ref.read(appBodyProvider.notifier).goToPerson(person);
           },
+          child: SizedBox(
+            width: itemWidth,
+            child: Column(
+              children: [
+                Stack(
+                  children: [
+                    CircleAvatar(
+                      radius: itemWidth / 2 - 4,
+                      foregroundImage: CachedNetworkImageProvider(
+                        person.thumbnailUrl(ImmichConfig.baseUrl),
+                        headers: {'x-api-key': ImmichConfig.apiKey},
+                      ),
+                      child: Text(person.name.isNotEmpty ? person.name[0] : '?'),
+                    ),
+                    if (person.isFavorite)
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Icon(Icons.favorite, color: Color(0xffe4443e),),
+                    )
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  person.name.isEmpty ? 'Unknown' : person.name,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

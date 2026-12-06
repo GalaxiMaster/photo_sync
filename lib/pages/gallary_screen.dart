@@ -12,15 +12,6 @@ import 'package:photo_sync/provider/gallary_provider.dart';
 import 'package:photo_sync/provider/selection_provider.dart';
 import 'package:photo_sync/services/api_service.dart';
 import 'package:photo_sync/services/exiftool.dart';
-// REPLACES everything in gallery_screen.dart from `// helpers` down to and
-// including `_PlaceholderTile`. Keep TileShell, ImageTile, LocalAssetTile, etc.
-//
-// Imports: keep your existing ones and add:
-//   import 'dart:math' as math;
-//   import 'package:photo_sync/pages/gallery_layout.dart'; // wherever you put it
-//
-// Remove the old constants (_kCrossAxisCount, _kHeaderHeight, _kGridDelegate,
-// _bucketHeight). _exifRotation stays where it is (used by the tile widgets).
 
 int _exifRotation(Map exifInfo) {
   final o = exifInfo['Orientation']?.toString().toLowerCase() ?? '';
@@ -154,8 +145,7 @@ class GalleryScreenState extends ConsumerState<GalleryScreen> {
           SliverToBoxAdapter(
             child: KeyedSubtree(key: _headerKey, child: widget.header!),
           ),
-        // Heights come from the layout, so Flutter never has to measure rows
-        // to know the scroll extent, and only visible rows are built.
+
         SliverVariedExtentList(
           itemExtentBuilder: (i, _) => layout.extentOf(i),
           delegate: SliverChildBuilderDelegate(
@@ -208,28 +198,26 @@ class _RowView extends StatelessWidget {
     return switch (row) {
       HeaderRow r => _MonthHeader(year: r.year, month: r.month, count: r.count),
       PlaceholderRow r => _line(r.count, (_) => const _PlaceholderTile()),
-      // While the scrubber is being dragged, show cheap placeholders so we don't
-      // fire a thumbnail request for every row we fly past.
+      // While the scrubber is being dragged, show cheap placeholders so a thumbnail request isnt fired for every tile in the row
       TileRow r => ValueListenableBuilder<bool>(
-          valueListenable: scrubbing,
-          builder: (_, isScrubbing, _) => _line(
-            r.items.length,
-            (k) => isScrubbing
-                ? const _PlaceholderTile()
-                : ImageTile(
-                    key: ValueKey(r.items[k].id),
-                    asset: r.items[k],
-                    scope: scope,
-                  ),
-          ),
+        valueListenable: scrubbing,
+        builder: (_, isScrubbing, _) => _line(
+          r.items.length,
+          (k) => isScrubbing
+              ? const _PlaceholderTile()
+              : ImageTile(
+                  key: ValueKey(r.items[k].id),
+                  asset: r.items[k],
+                  scope: scope,
+                ),
         ),
+      ),
     };
   }
 }
 
 class _MonthHeader extends StatelessWidget {
-  const _MonthHeader(
-      {required this.year, required this.month, required this.count});
+  const _MonthHeader({required this.year, required this.month, required this.count});
   final int year, month, count;
 
   @override

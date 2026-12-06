@@ -111,89 +111,89 @@ class _MainAppState extends ConsumerState<MainApp> with WidgetsBindingObserver {
                     ),
                   ),
                   const Spacer(),
-                  // Stack(
-                  //   alignment: Alignment.center,
-                  //   children: [
-                  //     AnimatedContainer(
-                  //       duration: const Duration(milliseconds: 350),
-                  //       curve: Curves.easeOutCubic,
-                  //       width: inSelectionMode ? 800 : 400,
-                  //       child: AnimatedOpacity(
-                  //         duration: const Duration(milliseconds: 200),
-                  //         opacity: inSelectionMode ? 1.0 : 0.0,
-                  //         child: Align(
-                  //           alignment: Alignment.centerLeft,
-                  //           child: Material(
-                  //             elevation: 12,
-                  //             borderRadius: BorderRadius.circular(24),
-                  //             color: const Color(0xFF1A1A1A),
-                  //             child: Container(
-                  //               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
-                  //               child: switch (current.bodyType) {
-                  //                 AppType.pSync => PhotoSyncSelectBar(ref: ref, iconSize: iconSize, selection: selection, deleteKey: deleteKey, selectionScope: current,),
-                  //                 AppType.pRef => PhotoRefSelectBar(ref: ref, iconSize: iconSize, selection: selection, deleteKey: deleteKey, selectionScope: current,),
-                  //               }
-                  //             ),
-                  //           ),
-                  //         ),
-                  //       )
-                  //     ),
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 350),
+                        curve: Curves.easeOutCubic,
+                        width: inSelectionMode ? 800 : 400,
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 200),
+                          opacity: inSelectionMode ? 1.0 : 0.0,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Material(
+                              elevation: 12,
+                              borderRadius: BorderRadius.circular(24),
+                              color: const Color(0xFF1A1A1A),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+                                child: switch (current.bodyType) {
+                                  AppType.pSync => PhotoSyncSelectBar(ref: ref, iconSize: iconSize, selection: selection, deleteKey: deleteKey, selectionScope: current,),
+                                  AppType.pRef => PhotoRefSelectBar(ref: ref, iconSize: iconSize, selection: selection, deleteKey: deleteKey, selectionScope: current,),
+                                }
+                              ),
+                            ),
+                          ),
+                        )
+                      ),
                       
-                  //     Align(
-                  //       alignment: Alignment.center,
-                  //       child: Material(
-                  //         elevation: 12,
-                  //         borderRadius: BorderRadius.circular(24),
-                  //         color: const Color.fromARGB(255, 43, 43, 43),
-                  //         child: Container(
-                  //           width: 400,
-                  //           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
-                  //           child: Row(
-                  //             crossAxisAlignment: CrossAxisAlignment.center,
-                  //             children: [
-                  //               const Icon(Icons.search, color: Colors.white),
-                  //               SizedBox(width: 10),
-                  //               Expanded(
-                  //                 child: TextFormField(
-                  //                   controller: queryController,
-                  //                   style: const TextStyle(color: Colors.white),
-                  //                   decoration: const InputDecoration(
-                  //                     hintText: 'Search...',
-                  //                     hintStyle: TextStyle(color: Colors.white70),
-                  //                     border: InputBorder.none,
-                  //                     contentPadding: EdgeInsets.zero,
-                  //                     isDense: true,
-                  //                   ),
-                  //                   onFieldSubmitted: (value) {
-                  //                     switch (current) {
-                  //                       case AppBody.photoRefHome:
-                  //                         ref.read(searchQueryProvider.notifier).set(value);
-                  //                       default: 
-                  //                         final newOptions = ref.read(searchOptionsProvider.notifier).updateQuery(value);
-                  //                         ref.read(galleryBucketProvider.notifier).searchFromOptions(newOptions);
-                  //                     }
-                  //                   },
-                  //                 ),
-                  //               ),
-                  //               IconButton(
-                  //                 onPressed: () async {
-                  //                   final SearchOptions? searchOptions = await showSearchOptionsDialog(context, initialSettings: currentSearch, localSearch: ref.read(galleryBucketProvider.notifier).isLocal);
-                  //                   if (searchOptions != null) {
-                  //                     ref.read(galleryBucketProvider.notifier).searchFromOptions(searchOptions);
-                  //                     ref.read(searchOptionsProvider.notifier).updateState(searchOptions);
-                  //                   }
-                  //                 },
-                  //                 visualDensity: VisualDensity.compact,
-                  //                 iconSize: iconSize,
-                  //                 icon: const Icon(Icons.filter_list, color: Colors.white),
-                  //               ),
-                  //             ],
-                  //           ),
-                  //         ),
-                  //       ),
-                  //     ),
-                  //   ],
-                  // ),
+                      Align(
+                        alignment: Alignment.center,
+                        child: Material(
+                          elevation: 12,
+                          borderRadius: BorderRadius.circular(24),
+                          color: const Color.fromARGB(255, 43, 43, 43),
+                          child: Container(
+                            width: 400,
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 5),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.search, color: Colors.white),
+                                SizedBox(width: 10),
+                                Expanded(
+                                  child: TextFormField(
+                                    controller: queryController,
+                                    style: const TextStyle(color: Colors.white),
+                                    decoration: const InputDecoration(
+                                      hintText: 'Search...',
+                                      hintStyle: TextStyle(color: Colors.white70),
+                                      border: InputBorder.none,
+                                      contentPadding: EdgeInsets.zero,
+                                      isDense: true,
+                                    ),
+                                    onFieldSubmitted: (value) {
+                                      switch (current) {
+                                        case AppBody.photoRefHome:
+                                          ref.read(searchQueryProvider.notifier).set(value);
+                                        default: 
+                                          final newOptions = ref.read(searchOptionsProvider.notifier).updateQuery(value);
+                                          ref.read(galleryBucketProvider.notifier).searchFromOptions(newOptions);
+                                      }
+                                    },
+                                  ),
+                                ),
+                                IconButton(
+                                  onPressed: () async {
+                                    final SearchOptions? searchOptions = await showSearchOptionsDialog(context, initialSettings: currentSearch, localSearch: ref.read(galleryBucketProvider.notifier).isLocal);
+                                    if (searchOptions != null) {
+                                      ref.read(galleryBucketProvider.notifier).searchFromOptions(searchOptions);
+                                      ref.read(searchOptionsProvider.notifier).updateState(searchOptions);
+                                    }
+                                  },
+                                  visualDensity: VisualDensity.compact,
+                                  iconSize: iconSize,
+                                  icon: const Icon(Icons.filter_list, color: Colors.white),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   const Spacer(),
                   switch (current) {
                     AppBody.photoRefHome => IconButton(
