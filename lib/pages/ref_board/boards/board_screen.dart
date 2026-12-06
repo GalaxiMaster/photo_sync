@@ -1215,18 +1215,18 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     if (_editing != null && _editCtl != null) return _editBar();
 
     final sel = _selected;
-    if (sel.isEmpty) {
-      return const SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.all(10),
-          child: Text(
-              'Drag to select · double-click text to edit · wheel or pinch to zoom · '
-              'space or middle-drag to pan',
-              style: TextStyle(color: Colors.white54)),
-        ),
-      );
-    }
+    // if (sel.isEmpty) {
+    //   return const SafeArea(
+    //     top: false,
+    //     child: Padding(
+    //       padding: EdgeInsets.all(10),
+    //       child: Text(
+    //           'Drag to select · double-click text to edit · wheel or pinch to zoom · '
+    //           'space or middle-drag to pan',
+    //           style: TextStyle(color: Colors.white54)),
+    //     ),
+    //   );
+    // }
 
     final children = <Widget>[];
     if (sel.length == 1) {
@@ -1419,6 +1419,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                   ),
                 ),
               ),
+              if (_selected.isNotEmpty)
               _bar(items),
             ]),
     );
