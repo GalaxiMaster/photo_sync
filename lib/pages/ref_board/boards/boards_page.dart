@@ -36,9 +36,6 @@ Future<void> showCreateBoardDialog(BuildContext context, WidgetRef ref) async {
   }
 }
 
-/// Board list, filtered by the shared top-bar search. The canvas editor is the
-/// next step; each board already stores a JSON Canvas document.
-/// Place it inside an Expanded in home.dart.
 class BoardsPage extends ConsumerWidget {
   const BoardsPage({super.key});
 
@@ -67,25 +64,37 @@ class BoardsPage extends ConsumerWidget {
               ),
             );
           }
-          return ListView(children: [
-            for (final b in list)
-              GestureDetector(
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => BoardScreen(boardId: b.id),
+          return ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              for (final b in list)
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => BoardScreen(boardId: b.id),
+                    ),
+                  ),
+                  child: ListTile(
+                    mouseCursor: SystemMouseCursors.click,
+                    leading: const Icon(
+                      Icons.dashboard_outlined,
+                      color: Colors.white54,
+                    ),
+                    title: Text(
+                      b.title,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    subtitle: Text(
+                      'Updated ${b.updatedAt.toLocal().toString().split('.').first}',
+                      style: const TextStyle(
+                        color: Colors.white38,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 ),
-                child: ListTile(
-                  mouseCursor: SystemMouseCursors.click,
-                  leading: const Icon(Icons.dashboard_outlined, color: Colors.white54),
-                  title: Text(b.title, style: const TextStyle(color: Colors.white)),
-                  subtitle: Text(
-                    'Updated ${b.updatedAt.toLocal().toString().split('.').first}',
-                    style: const TextStyle(color: Colors.white38, fontSize: 12),
-                  ),
-                ),
-              )
-          ]);
+            ],
+          );
         },
       ),
     );

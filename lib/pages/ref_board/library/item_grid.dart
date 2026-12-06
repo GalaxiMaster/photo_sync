@@ -28,6 +28,7 @@ class RefItemGridState extends ConsumerState<RefItemGrid> {
     final label = ref.watch(searchLabelProvider);
 
     return GridView.builder(
+      padding: EdgeInsets.zero,
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 200,
         crossAxisSpacing: _kTileSpacing,
