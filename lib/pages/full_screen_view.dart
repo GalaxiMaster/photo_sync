@@ -41,12 +41,7 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
   final _imageKey = GlobalKey();
   bool _tagging = false;
   AssetFace? _hoveredFace;
-  List<GalleryItem> _flatAssets(GalleryBucketState state) {
-    return [
-      for (final bucket in state.buckets)
-        if (bucket.assets != null) ...bucket.assets!,
-    ];
-  }
+  List<GalleryItem> _flatAssets(GalleryBucketState state) => state.items;
 
   @override
   void initState() {

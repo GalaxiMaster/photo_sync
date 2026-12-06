@@ -18,7 +18,6 @@ import 'package:photo_sync/provider/ref_providers.dart';
 import 'package:intl/intl.dart';
 import 'package:photo_sync/provider/people_provider.dart';
 import 'package:photo_sync/provider/tag_provider.dart';
-import 'package:photo_sync/services/api_service.dart';
 import 'package:photo_sync/services/ml.dart';
 import 'package:photo_sync/services/ref_item_actions.dart';
 
@@ -201,15 +200,12 @@ class _InfoPanelState extends ConsumerState<InfoPanel> {
     }
 
     final asset =
-        ref.watch(
-          galleryBucketProvider.select(
-            (state) => state.buckets
-                .expand((b) => b.assets ?? [])
-                .expand((a) => (a as GalleryItem).list)
-                .firstWhereOrNull((a) => a.id == widget.asset!.id),
-          ),
-        ) ??
-        widget.asset!;
+      ref.watch(
+        galleryBucketProvider.select(
+          (state) => state.assets.firstWhereOrNull((a) => a.id == widget.asset!.id),
+        ),
+      ) ??
+      widget.asset!;
 
     return Container(
       color: const Color.fromRGBO(19, 19, 20, 1),

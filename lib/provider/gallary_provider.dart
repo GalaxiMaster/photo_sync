@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:photo_sync/Widgets/gallery_layout.dart';
 import 'package:photo_sync/Widgets/progress_popups.dart';
 import 'package:photo_sync/Widgets/search_popup.dart';
 import 'package:photo_sync/models/immich_models.dart';
@@ -47,25 +47,38 @@ class MonthBucket {
 }
 
 class GalleryBucketState {
-  final List<MonthBucket> buckets;
+  final List<ImageAsset> assets;
+  final List<GalleryItem> items; // grouped (stacked) view of [assets]
+  final int pendingCount; // assets not loaded yet; sizes placeholder rows
+  final bool showHeaders; // false for search results (not date ordered)
   final bool initialising;
   final String? error;
 
-  const GalleryBucketState({
-    this.buckets = const [],
+  GalleryBucketState({
+    this.assets = const [],
+    this.pendingCount = 0,
+    this.showHeaders = true,
     this.initialising = false,
     this.error,
-  });
+  }) : items = groupAssets(assets);
+
+  const GalleryBucketState._(this.assets, this.items, this.pendingCount,
+      this.showHeaders, this.initialising, this.error);
 
   GalleryBucketState copyWith({
-    List<MonthBucket>? buckets,
+    List<ImageAsset>? assets,
+    int? pendingCount,
     bool? initialising,
     String? error,
-  }) => GalleryBucketState(
-    buckets: buckets ?? this.buckets,
-    initialising: initialising ?? this.initialising,
-    error: error ?? this.error,
-  );
+  }) =>
+      GalleryBucketState._(
+        assets ?? this.assets,
+        assets == null ? items : groupAssets(assets), // regroup only on change
+        pendingCount ?? this.pendingCount,
+        showHeaders,
+        initialising ?? this.initialising,
+        error ?? this.error,
+      );
 }
 
 final immichServiceProvider = Provider<ImmichService>((_) => ImmichService());
@@ -74,8 +87,8 @@ final galleryBucketProvider = NotifierProvider<GalleryBucketNotifier, GalleryBuc
   GalleryBucketNotifier.new,
 );
 
-final flatGalleryProvider = Provider<List<GalleryItem>>( // not really used
-  (ref) => ref.watch(galleryBucketProvider).buckets.expand<GalleryItem>((b) => b.assets ?? []).toList(),
+final flatGalleryProvider = Provider<List<GalleryItem>>(
+  (ref) => ref.watch(galleryBucketProvider).items,
 );
 
 class SearchOptionsNotifier extends Notifier<SearchOptions> {
@@ -113,22 +126,22 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
 
   int pulledItems = 80;
 
-  final Set<String> _inflight = {};
   int _page = 1;
-
-  List<MonthBucket>? _priorBuckets;
   // The fetcher used by the current flat mode - kept so loadMore() can request the next page without knowing which mode is active.
   Future<List<ImageAsset>> Function(int page)? _flatFetcher;
+  static const _kIndexPageSize = 500;
+  int _loadGen = 0; // invalidates in-flight index loads when a new load starts
+  GalleryBucketState? _priorState;
 
   @override
   GalleryBucketState build() {
     Future.microtask(_initRemote);
-    return const GalleryBucketState(initialising: true);
+    return GalleryBucketState(initialising: true);
   }
-
+  
   Future<void> refresh() async {
     if (isLocal) {
-      state = GalleryBucketState(buckets: _bucketiseLocal(fullLocal));
+      state = GalleryBucketState(assets: fullLocal);
     } else {
       await _initRemote();
       ref.invalidate(downloadedPhotosProvider);
@@ -139,7 +152,7 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
     cancel();
     isLocal = false;
     fullLocal = [];
-    _priorBuckets = null;
+    _priorState = null;
     _flatFetcher = null;
     final newOptions = SearchOptions(query: '', searchType: SearchType.context, isFavorite: isFavorite, isTrashed: isTrashed, personIds: {?personId}, tags: {...?tags});
     ref.read(searchOptionsProvider.notifier).updateState(newOptions);
@@ -152,10 +165,10 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
       ..sort((a, b) => b.fileCreatedAt.compareTo(a.fileCreatedAt));
     _hasMore = fullLocal.length > pulledItems;
     _page = 1;
-    _priorBuckets = null;
+     _priorState = null;
     _flatFetcher = null;
-
-    state = GalleryBucketState(buckets: _bucketiseLocal(fullLocal));
+    
+    state = GalleryBucketState(assets: fullLocal);
     checkImmichStatusInBackground(fullLocal.take(pulledItems).toList());
   }
 
@@ -163,7 +176,7 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
     final results = await smartSearch(options, force: force);
     if (results == null) return;
     _hasMore = results.length >= pulledItems;
-    _setFlatBucket(_groupAssets(await _applyLocalPaths(results)), hasMore: _hasMore);
+    _setFlat(await _applyLocalPaths(results), hasMore: _hasMore);
   }
 
   Future<List<ImageAsset>?> smartSearch(
@@ -180,7 +193,7 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
     }
 
     if (!fetchMore) {
-      _priorBuckets ??= state.buckets;
+      _priorState ??= state;
       _page = 1;
       state = state.copyWith(initialising: true);
     } else {
@@ -221,48 +234,6 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
     }).skip((page - 1) * pulledItems).take(pulledItems).toList();
   }
 
-  Future<void> loadBucket(String key) async {
-    // Flat modes have no buckets to lazy-load.
-    if (isLocal || _priorBuckets != null) return;
-    final idx = state.buckets.indexWhere((b) => b.key == key);
-    if (idx == -1) return;
-    final bucket = state.buckets[idx];
-    if (bucket.assets != null || bucket.loading || _inflight.contains(key)) {
-      return;
-    }
-    _inflight.add(key);
-    _replaceBucket(idx, bucket.copyWith(loading: true));
-    try {
-      final raw = await _service.fetchBucketAssets(bucket.timeBucket, initOptions: _activeOptions, cancelToken: _cancelToken);
-      final newIdx = state.buckets.indexWhere((b) => b.key == key);
-      if (newIdx != -1) {
-        _replaceBucket(
-          newIdx,
-          state.buckets[newIdx].copyWith(
-            assets: _groupAssets(await _applyLocalPaths(raw)),
-            loading: false,
-          ),
-        );
-      }
-    } catch (e) {
-      debugPrint('[Gallery] loadBucket error $key: $e');
-      final newIdx = state.buckets.indexWhere((b) => b.key == key);
-      if (newIdx != -1) {
-        _replaceBucket(newIdx, state.buckets[newIdx].copyWith(loading: false));
-      }
-    } finally {
-      _inflight.remove(key);
-    }
-  }
-
-  void prefetchAround(int centreIndex, {int radius = 1}) {
-    if (isLocal || _priorBuckets != null) return;
-    final start = max(0, centreIndex - radius);
-    final end = min(state.buckets.length - 1, centreIndex + radius);
-    for (var i = start; i <= end; i++) {
-      loadBucket(state.buckets[i].key);
-    }
-  }
 
   Future<void> loadMore() async {
     if (!_hasMore) return;
@@ -278,59 +249,60 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
     }
 
     _hasMore = results.length >= pulledItems;
-    final newItems = _groupAssets(await _applyLocalPaths(results));
-    final existing =
-        state.buckets.isNotEmpty ? (state.buckets.first.assets ?? []) : <GalleryItem>[];
-    _setFlatBucket([...existing, ...newItems], hasMore: _hasMore);
+    _setFlat([...state.assets, ...await _applyLocalPaths(results)],
+        hasMore: _hasMore);
   }
 
   void removeAssets(Set<ImageAsset> toRemove) {
-    final updated = state.buckets.map((b) {
-      if (b.assets == null) return b;
-      final filtered =
-          b.assets!.where((i) => !toRemove.contains(i.leadAsset)).toList();
-      return b.copyWith(assets: filtered, count: filtered.length);
-    }).toList();
-    state = state.copyWith(buckets: updated);
+    final ids = toRemove.map((a) => a.id).toSet();
+    state = state.copyWith(
+      assets: state.assets.where((a) => !ids.contains(a.id)).toList(),
+    );
     fullLocal.removeWhere(toRemove.contains);
+  }
+
+  Future<void> updateAssets(
+    Map<String, ImageAsset Function(ImageAsset)> updates,
+  ) async {
+    var changed = false;
+    final next = state.assets.map((a) {
+      final u = updates[a.id];
+      if (u == null) return a;
+      changed = true;
+      return u(a);
+    }).toList();
+    if (changed) state = state.copyWith(assets: next);
   }
 
   Future<void> updateAsset(
     String assetId,
     ImageAsset Function(ImageAsset asset) updater,
-  ) async {
-    final newBuckets = state.buckets.map((b) {
-      if (b.assets == null) return b;
-      final idx = b.assets!.indexWhere((i) => i.leadAsset.id == assetId);
-      if (idx == -1) return b;
+  ) => updateAssets({assetId: updater});
 
-      final list = List<GalleryItem>.of(b.assets!);
-
-      if (list[idx] is StackedAssets) {
-        final stacked = list[idx] as StackedAssets;
-        if (stacked.primary.id == assetId) {
-          list[idx] = StackedAssets(
-            primary: updater(stacked.primary),
-            containsRaw: stacked.containsRaw,
-            children: stacked.children,
-          );
-        } else {
-          list[idx] = StackedAssets(
-            primary: stacked.primary,
-            containsRaw: stacked.containsRaw,
-            children: stacked.children
-                .map((c) => c.id == assetId ? updater(c) : c)
-                .toList(),
-          );
-        }
-      } else {
-        list[idx] = SingleAsset(updater(list[idx].leadAsset));
+  Future<void> checkImmichStatusInBackground(List<ImageAsset> assets) async {
+    const batchSize = 50;
+    for (var i = 0; i < assets.length; i += batchSize) {
+      final batch = assets.sublist(i, min(i + batchSize, assets.length));
+      final results = await Future.wait(
+        batch.map((a) => _service.findExistingByMetadata(asset: a)),
+      );
+      final updates = <String, ImageAsset Function(ImageAsset)>{};
+      for (final (j, asset) in batch.indexed) {
+        final match = results[j];
+        if (match == null) continue;
+        final enriched = asset.copyWith(
+          imageSources: {...asset.imageSources, ImageSource.immich},
+          id: match['id'] as String,
+          isFavorite: match['isFavorite'] as bool,
+        );
+        final li = fullLocal.indexWhere((a) => a.localPath == asset.localPath);
+        if (li != -1) fullLocal[li] = enriched;
+        // Keyed by the id the asset has NOW (the old code used enriched.id,
+        // which can't match yet. See question 7).
+        updates[asset.id] = (_) => enriched;
       }
-
-      return b.copyWith(assets: list);
-    }).toList();
-
-    state = state.copyWith(buckets: newBuckets);
+      await updateAssets(updates);
+    }
   }
 
   void toggleFavorite(ImageAsset asset) async {
@@ -447,74 +419,68 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
 
   Future<List<ImmichPerson>> getPeople() => _service.getPeople();
 
-  Future<void> checkImmichStatusInBackground(List<ImageAsset> assets) async {
-    const batchSize = 50;
-    for (var i = 0; i < assets.length; i += batchSize) {
-      final batch = assets.sublist(i, min(i + batchSize, assets.length));
-      final results = await Future.wait(
-        batch.map((a) => _service.findExistingByMetadata(asset: a)),
-      );
-      for (final (j, asset) in batch.indexed) {
-        final match = results[j];
-        if (match == null) continue;
-        final enriched = asset.copyWith(
-          imageSources: {...asset.imageSources, ImageSource.immich},
-          id: match['id'] as String,
-          isFavorite: match['isFavorite'] as bool,
-        );
-        final li =
-            fullLocal.indexWhere((a) => a.localPath == asset.localPath);
-        if (li != -1) fullLocal[li] = enriched;
-        await updateAsset(enriched.id, (a) => enriched);
-      }
-    }
-  }
-
   Future<void> _initRemote() async {
-    _inflight.clear();
+    final gen = ++_loadGen;
+    cancel(); // fresh cancel token, aborts any older index load
     isLocal = false;
-    state = const GalleryBucketState(initialising: true);
-    try {
-      final raw = await _service.fetchMonthBuckets(
-        isFavorite: _activeOptions.isFavorite, 
-        isTrashed: _activeOptions.isTrashed, 
-        personId: _activeOptions.personIds.elementAtOrNull(0), 
-        tags: _activeOptions.tags,
-        cancelToken: _cancelToken
-      );
+    _hasMore = false;
+    _priorState = null;
+    _flatFetcher = null;
+    state = GalleryBucketState(initialising: true);
 
-      final buckets = raw.entries.map((e) {
-        final parts = e.key.split('-');
-        return MonthBucket(
-          timeBucket: '${e.key}-01T00:00:00.000Z',
-          key: e.key,
-          year: int.parse(parts[0]),
-          month: int.parse(parts[1]),
-          count: e.value,
+    final opts = _activeOptions;
+    final token = _cancelToken;
+
+    try {
+      // Only used to size the placeholder tail while pages are still arriving.
+      final totalFuture = _service
+          .fetchMonthBuckets(
+            isFavorite: opts.isFavorite,
+            isTrashed: opts.isTrashed,
+            personId: opts.personIds.elementAtOrNull(0),
+            tags: opts.tags,
+            cancelToken: token,
+          )
+          .then((m) => m.values.fold<int>(0, (a, b) => a + b))
+          .catchError((_) => 0);
+
+      // NOTE: opts.sortOrder must be newest-first here (see question 5).
+      final loaded = <ImageAsset>[];
+      var page = 1;
+      int total = 0;
+      String? next;
+      do {
+        final (items, nextPage) = await _service.search(
+          searchOptions: opts,
+          page: page,
+          size: _kIndexPageSize,
+          cancelToken: token,
+          withExif: false,
+          withPeople: false,
         );
-      }).toList()..sort((a, b) {
-        final cmp = b.year.compareTo(a.year);
-        return cmp != 0 ? cmp : b.month.compareTo(a.month);
-      });
-      state = GalleryBucketState(buckets: buckets);
+        if (gen != _loadGen) return;
+        loaded.addAll(await _applyLocalPaths(items));
+        if (gen != _loadGen) return;
+        if (page == 1) total = await totalFuture;
+
+        next = nextPage;
+        final remaining =
+            next == null ? 0 : max(1, total - loaded.length);
+        state = GalleryBucketState(
+          assets: List<ImageAsset>.of(loaded),
+          pendingCount: remaining,
+        );
+        page++;
+      } while (next != null);
     } catch (e) {
-      state = state.copyWith(initialising: false, error: e.toString());
+      if (gen != _loadGen) return; // superseded or cancelled, not a real error
+      state = state.copyWith(
+          initialising: false, pendingCount: 0, error: e.toString());
     }
   }
 
-  void _setFlatBucket(List<GalleryItem> items, {required bool hasMore}) {
-    state = GalleryBucketState(
-      buckets: [
-        MonthBucket(
-          timeBucket: '',
-          key: '_flat',
-          year: 0,
-          month: 0,
-          count: items.length,
-          assets: items,
-        ),
-      ],
-    );
+  void _setFlat(List<ImageAsset> assets, {required bool hasMore}) {
+    state = GalleryBucketState(assets: assets, showHeaders: false);
     _hasMore = hasMore;
   }
   
@@ -532,79 +498,19 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
       );
     }).toList();
   }
+
   void _restorePrior() {
-    if (_priorBuckets != null) {
-      state = GalleryBucketState(buckets: _priorBuckets!);
-      _priorBuckets = null;
+    if (_priorState != null) {
+      state = _priorState!;
+      _priorState = null;
     }
     _flatFetcher = null;
     _hasMore = false;
   }
 
-  List<GalleryItem> _groupAssets(List<ImageAsset> assets) {
-    final Map<String, List<ImageAsset>> grouped = {};
-    for (final asset in assets) {
-      grouped.putIfAbsent(asset.pixelPairKey ?? asset.baseName, () => [])
-          .add(asset);
-    }
-    final result = <GalleryItem>[];
-    for (final group in grouped.values) {
-      if (group.isEmpty) continue;
-      if (group.length == 1) {
-        result.add(SingleAsset(group.first));
-      } else {
-        final primary = group.firstWhere(
-          (a) {
-            final name = a.originalFileName.toLowerCase().split('-').last;
-            return name.contains('01') || name.contains('cover');
-          },
-          orElse: () =>
-              group.firstWhere((a) => a.isJpg, orElse: () => group.first),
-        );
-        result.add(StackedAssets(
-          primary: primary,
-          containsRaw: group.any((a) => a.isRaw),
-          children: group.where((a) => a.id != primary.id).toList(),
-        ));
-      }
-    }
-    return result;
-  }
-
-  List<MonthBucket> _bucketiseLocal(List<ImageAsset> sorted) {
-    final Map<String, List<ImageAsset>> byMonth = {};
-    for (final asset in sorted) {
-      final d = asset.fileCreatedAt;
-      final key = '${d.year}-${d.month.toString().padLeft(2, '0')}';
-      byMonth.putIfAbsent(key, () => []).add(asset);
-    }
-    return byMonth.entries.map((e) {
-      final parts = e.key.split('-');
-      return MonthBucket(
-        timeBucket: '${e.key}-01T00:00:00.000Z',
-        key: e.key,
-        year: int.parse(parts[0]),
-        month: int.parse(parts[1]),
-        count: e.value.length,
-        assets: _groupAssets(e.value),
-      );
-    }).toList()
-      ..sort((a, b) {
-        final cmp = b.year.compareTo(a.year);
-        return cmp != 0 ? cmp : b.month.compareTo(a.month);
-      });
-  }
-
-  void _replaceBucket(int idx, MonthBucket updated) {
-    final list = List<MonthBucket>.of(state.buckets);
-    list[idx] = updated;
-    state = state.copyWith(buckets: list);
-  }
-
   void cancel() {
     _cancelToken.cancel();
     _cancelToken = CancelToken();
-    _inflight.clear();
   }
 
   Future<File> downloadAsset(ImageAsset asset, ProgressController? popupController) async {
@@ -621,7 +527,7 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
           )
       : null,
     );
-    updateAsset(asset.id, (a) => a.copyWith(imageSources: {...a.imageSources, ImageSource.local}));
+    await updateAsset(asset.id, (a) => a.copyWith(imageSources: {...a.imageSources, ImageSource.local}));
     return file;
   }
 

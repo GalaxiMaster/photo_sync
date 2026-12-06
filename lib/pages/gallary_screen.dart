@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:photo_sync/Widgets/gallery_layout.dart';
 import 'package:photo_sync/models/immich_models.dart';
 import 'package:photo_sync/pages/full_screen_view.dart';
 import 'package:photo_sync/provider/body_provider.dart';
@@ -10,25 +12,15 @@ import 'package:photo_sync/provider/gallary_provider.dart';
 import 'package:photo_sync/provider/selection_provider.dart';
 import 'package:photo_sync/services/api_service.dart';
 import 'package:photo_sync/services/exiftool.dart';
-
-// helpers
-const int _kCrossAxisCount = 10;
-const double _kTileSpacing = 2.0;
-const double _kHeaderHeight = 32.0;
-const double _kScrubberWidth = 36.0;
-
-const _kGridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
-  maxCrossAxisExtent: 100.0,
-  crossAxisSpacing: _kTileSpacing,
-  mainAxisSpacing: _kTileSpacing,
-);
-
-double _bucketHeight(MonthBucket b, double tileSize) {
-  final count = b.assets?.length ?? b.count;
-  final rows = (count / _kCrossAxisCount).ceil();
-  final gridH = rows > 0 ? rows * tileSize + (rows - 1) * _kTileSpacing : 0.0;
-  return _kHeaderHeight + gridH;
-}
+// REPLACES everything in gallery_screen.dart from `// helpers` down to and
+// including `_PlaceholderTile`. Keep TileShell, ImageTile, LocalAssetTile, etc.
+//
+// Imports: keep your existing ones and add:
+//   import 'dart:math' as math;
+//   import 'package:photo_sync/pages/gallery_layout.dart'; // wherever you put it
+//
+// Remove the old constants (_kCrossAxisCount, _kHeaderHeight, _kGridDelegate,
+// _bucketHeight). _exifRotation stays where it is (used by the tile widgets).
 
 int _exifRotation(Map exifInfo) {
   final o = exifInfo['Orientation']?.toString().toLowerCase() ?? '';
@@ -37,7 +29,9 @@ int _exifRotation(Map exifInfo) {
   if (o.contains('rotate 270') || o.contains('90 ccw')) return 3;
   return 0;
 }
-// screen
+
+const double _kScrubberWidth = 36.0;
+
 class GalleryScreen extends ConsumerStatefulWidget {
   final bool canScroll;
   final Widget? header;
@@ -49,76 +43,53 @@ class GalleryScreen extends ConsumerStatefulWidget {
 }
 
 class GalleryScreenState extends ConsumerState<GalleryScreen> {
-  final _scrollController = ScrollController();
-
-  bool _scrubbing = false;
-  double _scrubOffset = 0.0;
-  double _maxScrollExtent = 1.0;
+  final _scroll = ScrollController();
+  final _scrubbing = ValueNotifier<bool>(false);
+  final _headerKey = GlobalKey();
+  double _headerH = 0;
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _scroll.dispose();
+    _scrubbing.dispose();
     super.dispose();
   }
 
-  double _tileSize(BuildContext context) {
-    final w = MediaQuery.of(context).size.width - _kScrubberWidth;
-    return (w - (_kCrossAxisCount - 1) * _kTileSpacing) / _kCrossAxisCount;
+  GalleryLayout _layoutFor(GalleryBucketState s, double width) {
+    final cols = math.max(1, (width / (kMaxTileExtent + kTileSpacing)).ceil());
+    final tile = (width - (cols - 1) * kTileSpacing) / cols;
+    return GalleryLayout.cached(
+      items: s.items,
+      cols: cols,
+      tileSize: tile,
+      pending: s.pendingCount,
+      showHeaders: s.showHeaders,
+    );
   }
 
-  void _correctScrollOnBucketChange(
-    GalleryBucketState prev,
-    GalleryBucketState next,
-    double tileSize,
-    double headerH,
-  ) {
-    if (!_scrollController.hasClients) return;
-
-    double cumulative = headerH;
-    double totalDelta = 0.0;
-
-    for (var i = 0; i < next.buckets.length && i < prev.buckets.length; i++) {
-      final oldH = _bucketHeight(prev.buckets[i], tileSize);
-      final newH = _bucketHeight(next.buckets[i], tileSize);
-      final delta = oldH - newH;
-
-      if (delta.abs() > 0.5) {
-        final bucketBottom = cumulative + oldH;
-        if (bucketBottom <= _scrollController.offset + totalDelta) {
-          totalDelta += delta;
-        }
-      }
-      cumulative += oldH;
-    }
-
-    if (totalDelta.abs() > 0.5) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!_scrollController.hasClients) return;
-        _scrollController.jumpTo(
-          (_scrollController.offset - totalDelta)
-              .clamp(0.0, _scrollController.position.maxScrollExtent),
-        );
-      });
-    }
+  void _measureHeader() {
+    if (!mounted) return;
+    final box = _headerKey.currentContext?.findRenderObject() as RenderBox?;
+    final h = box?.size.height ?? 0.0;
+    if ((h - _headerH).abs() > 0.5) setState(() => _headerH = h);
   }
 
   @override
   Widget build(BuildContext context) {
-    final bucketState = ref.watch(galleryBucketProvider);
+    final s = ref.watch(galleryBucketProvider);
+    final scope = ref.watch(appBodyProvider);
 
-    ref.listen<GalleryBucketState>(galleryBucketProvider, (prev, next) {
-      if (prev == null) return;
-      final headerH = widget.header != null ? 60.0 : 0.0;
-      _correctScrollOnBucketChange(prev, next, _tileSize(context), headerH);
-    });
+    if (widget.header != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeader());
+    }
 
-    if (bucketState.initialising) {
+    if (s.initialising) {
       return const Expanded(
         child: Center(child: CircularProgressIndicator(color: Colors.white)),
       );
     }
 
-    if (bucketState.error != null) {
+    if (s.error != null && s.items.isEmpty) {
       return Expanded(
         child: Center(
           child: Column(
@@ -126,8 +97,7 @@ class GalleryScreenState extends ConsumerState<GalleryScreen> {
             children: [
               const Icon(Icons.cloud_off, color: Colors.white54, size: 48),
               const SizedBox(height: 12),
-              Text(bucketState.error!,
-                  style: const TextStyle(color: Colors.white54)),
+              Text(s.error!, style: const TextStyle(color: Colors.white54)),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: () =>
@@ -140,145 +110,63 @@ class GalleryScreenState extends ConsumerState<GalleryScreen> {
       );
     }
 
-    final buckets = bucketState.buckets;
-    final tileSize = _tileSize(context);
-    final headerH = widget.header != null ? 60.0 : 0.0;
-
-    final slivers = <Widget>[
-      if (widget.header != null) SliverToBoxAdapter(child: widget.header!),
-      ...List.generate(buckets.length, (i) => _BucketSliver(
-        key: ValueKey(buckets[i].key),
-        bucket: buckets[i],
-        bucketIndex: i,
-        onVisible: () => ref.read(galleryBucketProvider.notifier).prefetchAround(i),
-      )),
-    ];
-
-    final scrollView = CustomScrollView(
-      controller: _scrollController,
-      physics: widget.canScroll ? null : const NeverScrollableScrollPhysics(),
-      shrinkWrap: !widget.canScroll,
-      slivers: slivers,
-    );
-
-    if (!widget.canScroll || buckets.isEmpty) {
-      return widget.canScroll ? Expanded(child: scrollView) : scrollView;
+    if (!widget.canScroll) {
+      final w = MediaQuery.sizeOf(context).width;
+      return _buildScroll(_layoutFor(s, w), scope, scrollable: false);
     }
 
     return Expanded(
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (n) {
-          if (_scrubbing) return false;
-          final ext = n.metrics.maxScrollExtent;
-          if (ext > 1.0) {
-            setState(() {
-              _maxScrollExtent = ext;
-              _scrubOffset =
-                  (n.metrics.pixels / ext).clamp(0.0, 1.0);
-            });
-          }
-          return false;
-        },
-        child: Stack(
+      child: LayoutBuilder(builder: (context, c) {
+        final layout = _layoutFor(s, c.maxWidth - _kScrubberWidth);
+        return Stack(
           children: [
             Positioned.fill(
               right: _kScrubberWidth,
-              child: scrollView,
+              child: _buildScroll(layout, scope, scrollable: true),
             ),
+            if (s.pendingCount == 0)
             Positioned(
               top: 0,
               bottom: 0,
               right: 0,
               width: _kScrubberWidth,
               child: _TimelineScrubber(
-                buckets: buckets,
-                scrollFraction: _scrubOffset,
-                tileSize: tileSize,
-                headerHeight: headerH,
-                stableMax: _maxScrollExtent,
-                onDragStart: () => setState(() => _scrubbing = true),
-                onDragUpdate: (fraction) {
-                  setState(() => _scrubOffset = fraction);
-                  _scrollController.jumpTo(
-                    (fraction * _maxScrollExtent).clamp(
-                        0.0, _scrollController.position.maxScrollExtent),
-                  );
-                },
-                onDragEnd: () => setState(() => _scrubbing = false),
-                onTapPixelOffset: (pixels) => _scrollController.animateTo(
-                  pixels.clamp(
-                      0.0, _scrollController.position.maxScrollExtent),
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOut,
-                ),
+                layout: layout,
+                controller: _scroll,
+                headerExtent: _headerH,
+                scrubbing: _scrubbing,
               ),
             ),
           ],
-        ),
-      ),
+        );
+      }),
     );
   }
-}
 
-class _BucketSliver extends ConsumerStatefulWidget {
-  final MonthBucket bucket;
-  final int bucketIndex;
-  final VoidCallback onVisible;
-
-  const _BucketSliver({
-    super.key,
-    required this.bucket,
-    required this.bucketIndex,
-    required this.onVisible,
-  });
-
-  @override
-  ConsumerState<_BucketSliver> createState() => _BucketSliverState();
-}
-
-class _BucketSliverState extends ConsumerState<_BucketSliver> {
-  bool _didRequestLoad = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final bucket = ref.watch(
-      galleryBucketProvider.select(
-        (s) => s.buckets.firstWhere(
-          (b) => b.key == widget.bucket.key,
-          orElse: () => widget.bucket,
-        ),
-      ),
-    );
-
-    if (bucket.assets == null && !bucket.loading && !_didRequestLoad) {
-      _didRequestLoad = true;
-      WidgetsBinding.instance.addPostFrameCallback(
-          (_) { if (mounted) widget.onVisible(); });
-    }
-    
-    if (bucket.assets != null) _didRequestLoad = false;
-
-    final assets = bucket.assets;
-
-    final currentPage = ref.read(appBodyProvider); // for selection provider context
-
-    return SliverMainAxisGroup(
+  Widget _buildScroll(GalleryLayout layout, AppBody scope,
+      {required bool scrollable}) {
+    return CustomScrollView(
+      controller: scrollable ? _scroll : null,
+      physics: scrollable ? null : const NeverScrollableScrollPhysics(),
+      shrinkWrap: !scrollable,
       slivers: [
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: _MonthHeaderDelegate(
-            year: bucket.year,
-            month: bucket.month,
-            count: bucket.count,
+        if (widget.header != null)
+          SliverToBoxAdapter(
+            child: KeyedSubtree(key: _headerKey, child: widget.header!),
           ),
-        ),
-        SliverGrid(
-          gridDelegate: _kGridDelegate,
+        // Heights come from the layout, so Flutter never has to measure rows
+        // to know the scroll extent, and only visible rows are built.
+        SliverVariedExtentList(
+          itemExtentBuilder: (i, _) => layout.extentOf(i),
           delegate: SliverChildBuilderDelegate(
-            (_, i) => assets == null
-                ? const _PlaceholderTile()
-                : ImageTile(asset: assets[i], scope: currentPage,),
-            childCount: assets?.length ?? bucket.count,
+            (context, i) => _RowView(
+              row: layout.rows[i],
+              layout: layout,
+              scope: scope,
+              scrubbing: _scrubbing,
+            ),
+            childCount: layout.rows.length,
+            addAutomaticKeepAlives: false,
           ),
         ),
       ],
@@ -286,35 +174,74 @@ class _BucketSliverState extends ConsumerState<_BucketSliver> {
   }
 }
 
-class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
-  final int year, month, count;
-
-  static const _months = [
-    '', 'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-
-  const _MonthHeaderDelegate({
-    required this.year,
-    required this.month,
-    required this.count,
+class _RowView extends StatelessWidget {
+  const _RowView({
+    required this.row,
+    required this.layout,
+    required this.scope,
+    required this.scrubbing,
   });
 
-  @override
-  double get minExtent => _kHeaderHeight;
-  @override
-  double get maxExtent => _kHeaderHeight;
+  final GalleryRow row;
+  final GalleryLayout layout;
+  final AppBody scope;
+  final ValueNotifier<bool> scrubbing;
+
+  Widget _line(int count, Widget Function(int k) cell) => Padding(
+        padding: const EdgeInsets.only(bottom: kTileSpacing),
+        child: Row(
+          children: [
+            for (var k = 0; k < count; k++) ...[
+              if (k > 0) const SizedBox(width: kTileSpacing),
+              SizedBox(
+                width: layout.tileSize,
+                height: layout.tileSize,
+                child: cell(k),
+              ),
+            ],
+          ],
+        ),
+      );
 
   @override
-  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+  Widget build(BuildContext context) {
+    return switch (row) {
+      HeaderRow r => _MonthHeader(year: r.year, month: r.month, count: r.count),
+      PlaceholderRow r => _line(r.count, (_) => const _PlaceholderTile()),
+      // While the scrubber is being dragged, show cheap placeholders so we don't
+      // fire a thumbnail request for every row we fly past.
+      TileRow r => ValueListenableBuilder<bool>(
+          valueListenable: scrubbing,
+          builder: (_, isScrubbing, _) => _line(
+            r.items.length,
+            (k) => isScrubbing
+                ? const _PlaceholderTile()
+                : ImageTile(
+                    key: ValueKey(r.items[k].id),
+                    asset: r.items[k],
+                    scope: scope,
+                  ),
+          ),
+        ),
+    };
+  }
+}
+
+class _MonthHeader extends StatelessWidget {
+  const _MonthHeader(
+      {required this.year, required this.month, required this.count});
+  final int year, month, count;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
-      height: _kHeaderHeight,
+      height: kHeaderHeight,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       alignment: Alignment.centerLeft,
       child: Row(
         children: [
           Text(
-            '${_months[month]} $year',
+            '${monthName(month)} $year',
             style: const TextStyle(
               color: Colors.white70,
               fontSize: 12,
@@ -329,210 +256,205 @@ class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {
       ),
     );
   }
-
-  @override
-  bool shouldRebuild(_MonthHeaderDelegate old) => old.year != year || old.month != month || old.count != count;
 }
 
 class _TimelineScrubber extends StatefulWidget {
-  final List<MonthBucket> buckets;
-  final double scrollFraction;
-  final double tileSize;
-  final double headerHeight;
-  final double stableMax;
-  final VoidCallback onDragStart;
-  final ValueChanged<double> onDragUpdate;
-  final VoidCallback onDragEnd;
-  final ValueChanged<double> onTapPixelOffset;
-
   const _TimelineScrubber({
-    required this.buckets,
-    required this.scrollFraction,
-    required this.tileSize,
-    required this.headerHeight,
-    required this.stableMax,
-    required this.onDragStart,
-    required this.onDragUpdate,
-    required this.onDragEnd,
-    required this.onTapPixelOffset,
+    required this.layout,
+    required this.controller,
+    required this.headerExtent,
+    required this.scrubbing,
   });
+
+  final GalleryLayout layout;
+  final ScrollController controller;
+  final double headerExtent;
+  final ValueNotifier<bool> scrubbing;
 
   @override
   State<_TimelineScrubber> createState() => _TimelineScrubberState();
 }
 
 class _TimelineScrubberState extends State<_TimelineScrubber> {
-  bool _dragging = false;
-  final _trackKey = GlobalKey();
+  static const _thumbH = 20.0;
 
-  // Cached pixel offsets: recomputed only when buckets/tileSize/headerHeight change
-  List<double> _pixelOffsets = [];
-  double _totalContentH = 1.0;
-  String _cacheKey = '';
+  GalleryLayout? _markerLayout;
+  double _markerHeader = -1, _markerUsable = -1;
+  Widget _markerLayer = const SizedBox.shrink();
 
-  @override
-  void initState() {
-    super.initState();
-    _recomputeOffsets();
-  }
-
-  @override
-  void didUpdateWidget(_TimelineScrubber old) {
-    super.didUpdateWidget(old);
-    _recomputeOffsets();
-  }
-
-  void _recomputeOffsets() {
-    final key =
-        '${widget.tileSize.toStringAsFixed(2)}:${widget.headerHeight}:'
-        '${widget.buckets.map((b) => '${b.key}:${b.assets?.length ?? b.count}').join(',')}';
-    if (key == _cacheKey) return;
-    _cacheKey = key;
-
-    double cumulative = widget.headerHeight;
-    final offsets = <double>[];
-    for (final b in widget.buckets) {
-      offsets.add(cumulative);
-      cumulative += _bucketHeight(b, widget.tileSize);
+  Widget _markersFor(double usable, double maxExtent) {
+    final layout = widget.layout;
+    if (identical(_markerLayout, layout) &&
+        _markerHeader == widget.headerExtent &&
+        _markerUsable == usable) {
+      return _markerLayer;
     }
-    _pixelOffsets = offsets;
-    _totalContentH = cumulative.clamp(1.0, double.infinity);
-  }
 
-  double _fractionAt(double localY) {
-    final box = _trackKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null) return 0;
-    return (localY / box.size.height).clamp(0.0, 1.0);
+    final markers = <Widget>[];
+    int? lastYear;
+    for (final m in layout.months) {
+      final frac =
+          ((widget.headerExtent + m.offset) / maxExtent).clamp(0.0, 1.0);
+      final top = frac * usable;
+      final firstOfYear = m.year != lastYear;
+      lastYear = m.year;
+
+      markers.add(Positioned(
+        top: top - 0.5,
+        right: 3,
+        child: Container(
+          width: firstOfYear ? 10 : 5,
+          height: firstOfYear ? 1.5 : 1.0,
+          color: firstOfYear ? Colors.white54 : Colors.white24,
+        ),
+      ));
+
+      if (firstOfYear) {
+        markers.add(Positioned(
+          top: top.clamp(0.0, usable - 10),
+          left: 0,
+          right: 14,
+          child: Text(
+            '${m.year}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white60,
+              fontSize: 9,
+              fontWeight: FontWeight.w600,
+              height: 1,
+            ),
+          ),
+        ));
+      }
+    }
+
+    _markerLayout = layout;
+    _markerHeader = widget.headerExtent;
+    _markerUsable = usable;
+    return _markerLayer = RepaintBoundary(child: Stack(children: markers));
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.buckets.isEmpty) return const SizedBox.shrink();
+    final layout = widget.layout;
+    final controller = widget.controller;
+    final scrubbing = widget.scrubbing;
+    if (layout.months.isEmpty) return const SizedBox.shrink();
 
-    return GestureDetector(
-      onVerticalDragStart: (d) {
-        _dragging = true;
-        widget.onDragStart();
-        widget.onDragUpdate(_fractionAt(d.localPosition.dy));
-      },
-      onVerticalDragUpdate: (d) {
-        if (_dragging) widget.onDragUpdate(_fractionAt(d.localPosition.dy));
-      },
-      onVerticalDragEnd: (_) {
-        _dragging = false;
-        widget.onDragEnd();
-      },
-      onTapDown: (d) => widget
-          .onTapPixelOffset(_fractionAt(d.localPosition.dy) * widget.stableMax),
-      child: Container(
-        key: _trackKey,
-        color: Colors.transparent,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            const thumbH = 20.0;
-            final usable = constraints.maxHeight;
+    return LayoutBuilder(builder: (context, c) {
+      final usable = c.maxHeight;
+      final maxExtent =
+          math.max(1.0, widget.headerExtent + layout.totalHeight - usable);
 
-            // Map each year to the index of its oldest (lowest) bucket.
-            final yearLabelIdx = <int, int>{};
-            for (var i = 0; i < widget.buckets.length; i++) {
-              yearLabelIdx[widget.buckets[i].year] = i;
-            }
+      double fromLocal(double y) => (y / usable).clamp(0.0, 1.0);
+      void jumpToFraction(double f) {
+        if (!controller.hasClients) return;
+        controller.jumpTo(f * controller.position.maxScrollExtent);
+      }
 
-            final markers = <Widget>[];
-            for (var i = 0; i < widget.buckets.length; i++) {
-              final f = _pixelOffsets.length > i
-                  ? (_pixelOffsets[i] / widget.stableMax).clamp(0.0, 1.0)
-                  : 0.0;
-              final b = widget.buckets[i];
-              final top = f * usable;
-              final isYearLabel = yearLabelIdx[b.year] == i;
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onVerticalDragStart: (d) {
+          scrubbing.value = true;
+          jumpToFraction(fromLocal(d.localPosition.dy));
+        },
+        onVerticalDragUpdate: (d) =>
+            jumpToFraction(fromLocal(d.localPosition.dy)),
+        onVerticalDragEnd: (_) => scrubbing.value = false,
+        onVerticalDragCancel: () => scrubbing.value = false,
+        onTapDown: (d) {
+          if (!controller.hasClients) return;
+          controller.animateTo(
+            fromLocal(d.localPosition.dy) * controller.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: _kScrubberWidth / 2 - 0.5,
+              top: 0,
+              height: usable,
+              width: 1,
+              child: const ColoredBox(color: Color(0xFF333333)),
+            ),
+            _markersFor(usable, maxExtent), // cached: skipped when unchanged
+            Positioned.fill(
+              // Only this part rebuilds while scrolling.
+              child: ListenableBuilder(
+                listenable: Listenable.merge([controller, scrubbing]),
+                builder: (context, _) {
+                  var f = 0.0;
+                  if (controller.hasClients &&
+                      controller.position.hasContentDimensions &&
+                      controller.position.maxScrollExtent > 0) {
+                    f = (controller.offset /
+                            controller.position.maxScrollExtent)
+                        .clamp(0.0, 1.0);
+                  }
+                  final thumbTop =
+                      (f * usable - _thumbH / 2).clamp(0.0, usable - _thumbH);
 
-              markers.add(Positioned(
-                top: top - 0.5,
-                right: 3,
-                child: Container(
-                  width: isYearLabel ? 10 : 5,
-                  height: isYearLabel ? 1.5 : 1.0,
-                  color: isYearLabel ? Colors.white54 : Colors.white24,
-                ),
-              ));
+                  MonthMark? mark;
+                  if (scrubbing.value && controller.hasClients) {
+                    mark = layout.monthAtOffset(
+                        controller.offset - widget.headerExtent);
+                  }
 
-              if (isYearLabel) {
-                final nextPixel = _pixelOffsets.length > i + 1
-                    ? _pixelOffsets[i + 1]
-                    : _totalContentH;
-                final nextF = (nextPixel / _totalContentH).clamp(0.0, 1.0);
-                const labelH = 10.0;
-                final labelTop =
-                    (nextF * usable - labelH).clamp(0.0, usable - labelH);
-                final bucketPixels =
-                    _pixelOffsets.length > i ? _pixelOffsets[i] : 0.0;
-
-                markers.add(Positioned(
-                  top: labelTop,
-                  left: 0,
-                  right: 0,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTapDown: (_) => widget.onTapPixelOffset(bucketPixels),
-                    child: Text(
-                      '${b.year}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white60,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w600,
-                        height: 1,
-                      ),
-                    ),
-                  ),
-                ));
-              }
-            }
-
-            final thumbTop =
-                (widget.scrollFraction * usable - thumbH / 2)
-                    .clamp(0.0, usable - thumbH);
-
-            return Stack(
-              clipBehavior: Clip.hardEdge,
-              children: [
-                Positioned(
-                  left: _kScrubberWidth / 2 - 0.5,
-                  top: 0,
-                  height: usable,
-                  width: 1,
-                  child: const ColoredBox(color: Color(0xFF333333)),
-                ),
-                ...markers,
-                Positioned(
-                  top: thumbTop,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Container(
-                      width: 6,
-                      height: thumbH,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(3),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Colors.black45,
-                            blurRadius: 4,
-                            offset: Offset(0, 1),
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        top: thumbTop,
+                        left: 0,
+                        right: 0,
+                        child: Center(
+                          child: Container(
+                            width: 6,
+                            height: _thumbH,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(3),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Colors.black45,
+                                  blurRadius: 4,
+                                  offset: Offset(0, 1),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+                      if (mark != null)
+                        Positioned(
+                          top: thumbTop,
+                          right: _kScrubberWidth,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black87,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${monthName(mark.month)} ${mark.year}',
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 12),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
         ),
-      ),
-    );
+      );
+    });
   }
 }
 
@@ -540,7 +462,8 @@ class _PlaceholderTile extends StatelessWidget {
   const _PlaceholderTile();
 
   @override
-  Widget build(BuildContext context) => const ColoredBox(color: Color(0xFF1A1A1A));
+  Widget build(BuildContext context) =>
+      const ColoredBox(color: Color(0xFF1A1A1A));
 }
 
 class TileShell extends StatefulWidget {
@@ -671,9 +594,11 @@ class ImageTile extends ConsumerWidget {
             imageUrl: asset.thumbnailUrl(),
             httpHeaders: {'x-api-key': ImmichConfig.apiKey},
             fit: BoxFit.cover,
-            errorWidget: (_, _, _) => _ErrorTile(),
-            placeholder: (_, _) =>
-                const ColoredBox(color: Color(0xFF1A1A1A)),
+            memCacheWidth: 300,
+            fadeInDuration: Duration.zero,
+            placeholderFadeInDuration: Duration.zero,
+            errorWidget: (_, _, _) => const _ErrorTile(),
+            placeholder: (_, _) => const ColoredBox(color: Color(0xFF1A1A1A)),
           )
           : LocalAssetTile(asset: asset.leadAsset),
     );

@@ -50,7 +50,7 @@ class ImageAsset {
       originalFileName: json['originalFileName'] as String? ?? '',
       fileCreatedAt: DateTime.tryParse(json['fileCreatedAt'] as String? ?? '') ?? DateTime.now(),
       mimeType: json['originalMimeType'] as String?,
-      exifInfo: json['exifInfo'],
+      exifInfo: (json['exifInfo'] as Map?) ?? const {},
       isFavorite: json['isFavorite'] ?? false,
       deviceId: json['deviceId'] as String?,
       isTrashed: json['isTrashed'] as bool?,

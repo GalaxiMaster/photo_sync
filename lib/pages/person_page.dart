@@ -7,8 +7,9 @@ import 'package:photo_sync/provider/body_provider.dart';
 import 'package:photo_sync/provider/gallary_provider.dart';
 
 final _galleryAssetCountProvider = Provider<int>((ref) {
-  final buckets = ref.watch(galleryBucketProvider.select((s) => s.buckets));
-  return buckets.fold<int>(0, (sum, b) => sum + b.count);
+  return ref.watch(
+    galleryBucketProvider.select((s) => s.assets.length + s.pendingCount),
+  );
 });
 
 class PersonPage extends ConsumerStatefulWidget {

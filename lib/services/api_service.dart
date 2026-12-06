@@ -113,6 +113,8 @@ class ImmichService {
     int page = 1,
     int size = 100,
     CancelToken? cancelToken,
+    bool withExif = true,
+    bool withPeople = true, 
   }) async {
     final body = <String, dynamic>{
       'page': page,
@@ -146,8 +148,8 @@ class ImmichService {
       if (searchOptions.isFavorite == true) 'isFavorite': true,
       if (searchOptions.isTrashed == true) 'trashedBefore': DateTime.now().toUtc().toIso8601String(),
       "order": searchOptions.sortOrder == SortOrder.asc ? 'asc' : 'desc',
-      'withExif': true,
-      'withPeople': true,
+      'withExif': withExif,
+      'withPeople': withPeople,
       if (searchOptions.personIds.isNotEmpty) 'personIds': searchOptions.personIds.toList(),
       if (searchOptions.tags.isNotEmpty) 'tagIds': searchOptions.tags.toList(),
     };
