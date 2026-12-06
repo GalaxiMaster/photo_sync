@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
 import 'dart:math';
 import 'package:collection/collection.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:photo_sync/Widgets/gallery_layout.dart';
@@ -14,6 +17,8 @@ import 'package:photo_sync/provider/people_provider.dart';
 import 'package:photo_sync/provider/selection_provider.dart';
 import 'package:photo_sync/services/api_service.dart';
 import 'package:photo_sync/services/tools.dart';
+
+import '../services/gallery_disk_cache.dart';
 
 class MonthBucket {
   final String timeBucket;
@@ -81,6 +86,14 @@ class GalleryBucketState {
       );
 }
 
+class _CacheEntry {
+  final GalleryBucketState state; // always a COMPLETE load (pendingCount == 0)
+  final int total; // month-count total from the server when it was loaded
+  final DateTime at;
+  const _CacheEntry(this.state, this.total, this.at);
+}
+
+
 final immichServiceProvider = Provider<ImmichService>((_) => ImmichService());
 
 final galleryBucketProvider = NotifierProvider<GalleryBucketNotifier, GalleryBucketState>(
@@ -133,6 +146,14 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
   int _loadGen = 0; // invalidates in-flight index loads when a new load starts
   GalleryBucketState? _priorState;
 
+static const _kMaxMemEntries = 3;
+static const _kMaxAge = Duration(minutes: 5);
+static const _kPublishEveryMs = 700;
+
+final _memCache = LinkedHashMap<String, _CacheEntry>();
+late final String _mainKey =
+    _cacheKey(SearchOptions(query: '', searchType: SearchType.context));
+String? _activeKey;
   @override
   GalleryBucketState build() {
     Future.microtask(_initRemote);
@@ -143,7 +164,7 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
     if (isLocal) {
       state = GalleryBucketState(assets: fullLocal);
     } else {
-      await _initRemote();
+      await _initRemote(force: true); // silent full reload, no spinner
       ref.invalidate(downloadedPhotosProvider);
     }
   }
@@ -177,6 +198,20 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
     if (results == null) return;
     _hasMore = results.length >= pulledItems;
     _setFlat(await _applyLocalPaths(results), hasMore: _hasMore);
+  }
+
+  String _cacheKey(SearchOptions o) {
+    final display = o.display?.map((e) => e.toString()).toList()?..sort();
+    final persons = o.personIds.toList()..sort();
+    final tags = o.tags.toList()..sort();
+    return [
+      o.query, o.searchType, o.sortOrder, o.mediaType, o.untagged,
+      o.isFavorite, o.isTrashed,
+      o.startDate?.toIso8601String(), o.endDate?.toIso8601String(),
+      display, persons, tags,
+      o.placeFilter.country, o.placeFilter.state, o.placeFilter.city,
+      o.cameraFilter.make, o.cameraFilter.model, o.cameraFilter.lens,
+    ].join('|');
   }
 
   Future<List<ImageAsset>?> smartSearch(
@@ -258,6 +293,7 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
     state = state.copyWith(
       assets: state.assets.where((a) => !ids.contains(a.id)).toList(),
     );
+    _syncCache();
     fullLocal.removeWhere(toRemove.contains);
   }
 
@@ -272,6 +308,7 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
       return u(a);
     }).toList();
     if (changed) state = state.copyWith(assets: next);
+    _syncCache();
   }
 
   Future<void> updateAsset(
@@ -419,39 +456,80 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
 
   Future<List<ImmichPerson>> getPeople() => _service.getPeople();
 
-  Future<void> _initRemote() async {
+  Future<void> _initRemote({bool force = false}) async {
     final gen = ++_loadGen;
-    cancel(); // fresh cancel token, aborts any older index load
+    cancel();
     isLocal = false;
     _hasMore = false;
     _priorState = null;
     _flatFetcher = null;
-    state = GalleryBucketState(initialising: true);
 
     final opts = _activeOptions;
     final token = _cancelToken;
+    final key = _cacheKey(opts);
+    _activeKey = key;
 
+    var cached = _memCache[key];
+    if (cached == null && !force && key == _mainKey) {
+      cached = await _readDisk();
+      if (gen != _loadGen) return;
+    }
+
+    if (cached != null) {
+      // Show what we have immediately, then check whether it is stale.
+      _remember(key, cached.state, cached.total, cached.at);
+      state = cached.state;
+      await _revalidate(gen, opts, token, key, cached, forceFull: force);
+      return;
+    }
+
+    state = GalleryBucketState(initialising: true);
+    await _loadIndex(gen, opts, token, key, progressive: true);
+  }
+  Future<_CacheEntry?> _readDisk() async {
+    final r = await GalleryDiskCache.read();
+    if (r == null) return null;
+    final assets = await _applyLocalPaths(r.assets);
+    return _CacheEntry(GalleryBucketState(assets: assets), r.total, r.savedAt);
+  }
+  Future<void> _revalidate(
+    int gen,
+    SearchOptions opts,
+    CancelToken token,
+    String key,
+    _CacheEntry cached, {
+    required bool forceFull,
+  }) async {
+    if (!forceFull && DateTime.now().difference(cached.at) < _kMaxAge) {
+      // One tiny request. Same count => nothing was added or removed.
+      final total = await _fetchTotal(opts, token);
+      if (gen != _loadGen) return;
+      if (total < 0 || total == cached.total) return; // offline, or unchanged
+    }
+    await _loadIndex(gen, opts, token, key, progressive: false);
+  }
+  ///  progressive: true  -> publish page 1 at once, then at most every 700 ms
+  ///                        (first load, nothing cached)
+  ///  progressive: false -> publish once at the end (silent refresh over a cache)
+  Future<void> _loadIndex(
+    int gen,
+    SearchOptions opts,
+    CancelToken token,
+    String key, {
+    required bool progressive,
+  }) async {
     try {
-      // Only used to size the placeholder tail while pages are still arriving.
-      final totalFuture = _service
-          .fetchMonthBuckets(
-            isFavorite: opts.isFavorite,
-            isTrashed: opts.isTrashed,
-            personId: opts.personIds.elementAtOrNull(0),
-            tags: opts.tags,
-            cancelToken: token,
-          )
-          .then((m) => m.values.fold<int>(0, (a, b) => a + b))
-          .catchError((_) => 0);
-
-      // NOTE: opts.sortOrder must be newest-first here (see question 5).
+      final totalFuture = _fetchTotal(opts, token);
       final loaded = <ImageAsset>[];
+      final clock = Stopwatch()..start();
+      var lastPublish = 0;
       var page = 1;
-      int total = 0;
+      var total = -1;
       String? next;
+
       do {
         final (items, nextPage) = await _service.search(
-          searchOptions: opts,
+          searchOptions: opts, // must be newest-first (see earlier question 5)
           page: page,
           size: _kIndexPageSize,
           cancelToken: token,
@@ -464,18 +542,45 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
         if (page == 1) total = await totalFuture;
 
         next = nextPage;
-        final remaining =
-            next == null ? 0 : max(1, total - loaded.length);
-        state = GalleryBucketState(
-          assets: List<ImageAsset>.of(loaded),
-          pendingCount: remaining,
-        );
+        final isLast = next == null;
+        final due = progressive &&
+            (page == 1 || clock.elapsedMilliseconds - lastPublish >= _kPublishEveryMs);
+        if (isLast || due) {
+          lastPublish = clock.elapsedMilliseconds;
+          state = GalleryBucketState(
+            assets: List<ImageAsset>.of(loaded),
+            pendingCount: isLast ? 0 : max(1, total - loaded.length),
+          );
+        }
         page++;
       } while (next != null);
+
+      _remember(key, state, total);
+      if (key == _mainKey) unawaited(GalleryDiskCache.write(loaded, total));
     } catch (e) {
-      if (gen != _loadGen) return; // superseded or cancelled, not a real error
-      state = state.copyWith(
-          initialising: false, pendingCount: 0, error: e.toString());
+      if (gen != _loadGen) return; // superseded or cancelled
+      debugPrint('[Gallery] index load failed: $e');
+      // A failed silent refresh keeps showing the cache. Only a first load errors.
+      if (progressive) {
+        state = state.copyWith(
+            initialising: false, pendingCount: 0, error: e.toString());
+      }
+    }
+  }
+
+  /// Sum of the month counts; -1 if the request fails (offline etc.).
+  Future<int> _fetchTotal(SearchOptions o, CancelToken token) async {
+    try {
+      final m = await _service.fetchMonthBuckets(
+        isFavorite: o.isFavorite,
+        isTrashed: o.isTrashed,
+        personId: o.personIds.elementAtOrNull(0),
+        tags: o.tags,
+        cancelToken: token,
+      );
+      return m.values.fold<int>(0, (a, b) => a + b);
+    } catch (_) {
+      return -1;
     }
   }
 
@@ -596,5 +701,30 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
         tags: {...a.tags, ...tags},
       ));
     }
+  }
+
+  void _remember(String key, GalleryBucketState s, int total, [DateTime? at]) {
+    _memCache.remove(key); // re-insert so the most recently used sits last
+    _memCache[key] = _CacheEntry(s, total, at ?? DateTime.now());
+    while (_memCache.length > _kMaxMemEntries) {
+      final victim =
+          _memCache.keys.firstWhere((k) => k != _mainKey, orElse: () => '');
+      if (victim.isEmpty) break; // never evict the main timeline
+      _memCache.remove(victim);
+    }
+  }
+
+  /// Keep the cached copy in step with local edits (favourite, delete, ...).
+  void _syncCache() {
+    final key = _activeKey;
+    final old = key == null ? null : _memCache[key];
+    if (old == null ||
+        isLocal ||
+        state.initialising ||
+        state.pendingCount != 0 ||
+        !state.showHeaders) {
+      return;
+    }
+    _memCache[key!] = _CacheEntry(state, old.total, old.at);
   }
 }
