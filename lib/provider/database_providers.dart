@@ -11,10 +11,6 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
-final settingsProvider = FutureProvider<SettingsTableData?>((ref) async {
-  return ref.watch(databaseProvider).getSettings();
-});
-
 class DownloadedPhotosNotifier extends AsyncNotifier<Set<String>> {
   @override
   Future<Set<String>> build() => setupPhotoCache();
@@ -27,10 +23,6 @@ class DownloadedPhotosNotifier extends AsyncNotifier<Set<String>> {
 final downloadedPhotosProvider = AsyncNotifierProvider<DownloadedPhotosNotifier, Set<String>>(
   DownloadedPhotosNotifier.new,
 );
-
-// final photoCacheProvider = FutureProvider<List<PhotoCacheTableData>>((ref) {
-//   return ref.watch(databaseProvider).getAllPhotos();
-// });
 
 class ServerInfoNotifier extends AsyncNotifier<ServerStorageInfo> {
   ImmichService get _service => ref.read(immichServiceProvider);

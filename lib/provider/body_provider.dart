@@ -6,7 +6,8 @@ enum AppBody {
   gallery(AppType.pSync), 
   explore(AppType.pSync), 
   person(AppType.pSync), 
-  tags(AppType.pSync), 
+  tags(AppType.pSync),
+  settings(AppType.pSync),
   photoRefHome(AppType.pRef), 
   photoRefBoards(AppType.pRef);
 

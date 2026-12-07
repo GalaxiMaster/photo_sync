@@ -206,9 +206,10 @@ class _SideBarContentState extends ConsumerState<SideBarContent> {
                     menuItem('Home', Icons.home, onClick: () async{
                       ref.read(appBodyProvider.notifier).switchTo(AppBody.photoRefHome);
                     }),
-                      menuItem('Boards', Icons.dashboard, onClick: () async{
+                    menuItem('Boards', Icons.dashboard, onClick: () async{
                       ref.read(appBodyProvider.notifier).switchTo(AppBody.photoRefBoards);
                     }),
+                    if (drives.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
@@ -238,11 +239,14 @@ class _SideBarContentState extends ConsumerState<SideBarContent> {
                           ref.read(appBodyProvider.notifier).switchTo(AppBody.gallery);
                           scanDrive(drive['letter']!);
                         }
-                      ),                    
+                      ),               
                   ]
                 ),
               ),
             ),
+            menuItem('Settings', Icons.settings, onClick: () async{
+              ref.read(appBodyProvider.notifier).switchTo(AppBody.settings);
+            }),  
             Padding(
               padding: const EdgeInsets.all(8.0),
               child: Container(

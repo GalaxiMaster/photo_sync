@@ -15,6 +15,7 @@ import 'package:photo_sync/pages/person_page.dart';
 import 'package:photo_sync/pages/ref_board/boards/boards_page.dart';
 import 'package:photo_sync/pages/ref_board/capture/add_item_sheet.dart';
 import 'package:photo_sync/pages/ref_board/library/library_page.dart';
+import 'package:photo_sync/pages/settings.dart';
 import 'package:photo_sync/pages/tags_screen.dart';
 import 'package:photo_sync/provider/body_provider.dart';
 import 'package:photo_sync/provider/crop_sync_provider.dart';
@@ -92,9 +93,6 @@ class _MainAppState extends ConsumerState<MainApp> with WidgetsBindingObserver {
               Expanded(
                 child: TextFormField(
                   controller: queryController,
-                  expands: true,
-                  maxLines: null,
-                  minLines: null,
                   textAlignVertical: TextAlignVertical.center,
                   style: const TextStyle(
                     color: Colors.white,
@@ -369,6 +367,7 @@ class _MainAppState extends ConsumerState<MainApp> with WidgetsBindingObserver {
             AppBody.tags => const TagsScreen(),
             AppBody.photoRefHome => LibraryPage(),
             AppBody.photoRefBoards => BoardsPage(),
+            AppBody.settings => const SettingsPage(),
           },
         ],
       ),

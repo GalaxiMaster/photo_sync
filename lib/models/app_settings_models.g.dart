@@ -42,8 +42,61 @@ class $SettingsTableTable extends SettingsTable
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _photoSyncServerUrlMeta =
+      const VerificationMeta('photoSyncServerUrl');
   @override
-  List<GeneratedColumn> get $columns => [id, theme, notificationsEnabled];
+  late final GeneratedColumn<String> photoSyncServerUrl =
+      GeneratedColumn<String>(
+        'photo_sync_server_url',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _photoSyncApiKeyMeta = const VerificationMeta(
+    'photoSyncApiKey',
+  );
+  @override
+  late final GeneratedColumn<String> photoSyncApiKey = GeneratedColumn<String>(
+    'photo_sync_api_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _photoRefServerUrlMeta = const VerificationMeta(
+    'photoRefServerUrl',
+  );
+  @override
+  late final GeneratedColumn<String> photoRefServerUrl =
+      GeneratedColumn<String>(
+        'photo_ref_server_url',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _photoRefApiKeyMeta = const VerificationMeta(
+    'photoRefApiKey',
+  );
+  @override
+  late final GeneratedColumn<String> photoRefApiKey = GeneratedColumn<String>(
+    'photo_ref_api_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    theme,
+    notificationsEnabled,
+    photoSyncServerUrl,
+    photoSyncApiKey,
+    photoRefServerUrl,
+    photoRefApiKey,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -74,6 +127,42 @@ class $SettingsTableTable extends SettingsTable
         ),
       );
     }
+    if (data.containsKey('photo_sync_server_url')) {
+      context.handle(
+        _photoSyncServerUrlMeta,
+        photoSyncServerUrl.isAcceptableOrUnknown(
+          data['photo_sync_server_url']!,
+          _photoSyncServerUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('photo_sync_api_key')) {
+      context.handle(
+        _photoSyncApiKeyMeta,
+        photoSyncApiKey.isAcceptableOrUnknown(
+          data['photo_sync_api_key']!,
+          _photoSyncApiKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('photo_ref_server_url')) {
+      context.handle(
+        _photoRefServerUrlMeta,
+        photoRefServerUrl.isAcceptableOrUnknown(
+          data['photo_ref_server_url']!,
+          _photoRefServerUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('photo_ref_api_key')) {
+      context.handle(
+        _photoRefApiKeyMeta,
+        photoRefApiKey.isAcceptableOrUnknown(
+          data['photo_ref_api_key']!,
+          _photoRefApiKeyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -95,6 +184,22 @@ class $SettingsTableTable extends SettingsTable
         DriftSqlType.bool,
         data['${effectivePrefix}notifications_enabled'],
       )!,
+      photoSyncServerUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_sync_server_url'],
+      ),
+      photoSyncApiKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_sync_api_key'],
+      ),
+      photoRefServerUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_ref_server_url'],
+      ),
+      photoRefApiKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_ref_api_key'],
+      ),
     );
   }
 
@@ -109,10 +214,18 @@ class SettingsTableData extends DataClass
   final int id;
   final String theme;
   final bool notificationsEnabled;
+  final String? photoSyncServerUrl;
+  final String? photoSyncApiKey;
+  final String? photoRefServerUrl;
+  final String? photoRefApiKey;
   const SettingsTableData({
     required this.id,
     required this.theme,
     required this.notificationsEnabled,
+    this.photoSyncServerUrl,
+    this.photoSyncApiKey,
+    this.photoRefServerUrl,
+    this.photoRefApiKey,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -120,6 +233,18 @@ class SettingsTableData extends DataClass
     map['id'] = Variable<int>(id);
     map['theme'] = Variable<String>(theme);
     map['notifications_enabled'] = Variable<bool>(notificationsEnabled);
+    if (!nullToAbsent || photoSyncServerUrl != null) {
+      map['photo_sync_server_url'] = Variable<String>(photoSyncServerUrl);
+    }
+    if (!nullToAbsent || photoSyncApiKey != null) {
+      map['photo_sync_api_key'] = Variable<String>(photoSyncApiKey);
+    }
+    if (!nullToAbsent || photoRefServerUrl != null) {
+      map['photo_ref_server_url'] = Variable<String>(photoRefServerUrl);
+    }
+    if (!nullToAbsent || photoRefApiKey != null) {
+      map['photo_ref_api_key'] = Variable<String>(photoRefApiKey);
+    }
     return map;
   }
 
@@ -128,6 +253,18 @@ class SettingsTableData extends DataClass
       id: Value(id),
       theme: Value(theme),
       notificationsEnabled: Value(notificationsEnabled),
+      photoSyncServerUrl: photoSyncServerUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoSyncServerUrl),
+      photoSyncApiKey: photoSyncApiKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoSyncApiKey),
+      photoRefServerUrl: photoRefServerUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoRefServerUrl),
+      photoRefApiKey: photoRefApiKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoRefApiKey),
     );
   }
 
@@ -142,6 +279,14 @@ class SettingsTableData extends DataClass
       notificationsEnabled: serializer.fromJson<bool>(
         json['notificationsEnabled'],
       ),
+      photoSyncServerUrl: serializer.fromJson<String?>(
+        json['photoSyncServerUrl'],
+      ),
+      photoSyncApiKey: serializer.fromJson<String?>(json['photoSyncApiKey']),
+      photoRefServerUrl: serializer.fromJson<String?>(
+        json['photoRefServerUrl'],
+      ),
+      photoRefApiKey: serializer.fromJson<String?>(json['photoRefApiKey']),
     );
   }
   @override
@@ -151,6 +296,10 @@ class SettingsTableData extends DataClass
       'id': serializer.toJson<int>(id),
       'theme': serializer.toJson<String>(theme),
       'notificationsEnabled': serializer.toJson<bool>(notificationsEnabled),
+      'photoSyncServerUrl': serializer.toJson<String?>(photoSyncServerUrl),
+      'photoSyncApiKey': serializer.toJson<String?>(photoSyncApiKey),
+      'photoRefServerUrl': serializer.toJson<String?>(photoRefServerUrl),
+      'photoRefApiKey': serializer.toJson<String?>(photoRefApiKey),
     };
   }
 
@@ -158,10 +307,26 @@ class SettingsTableData extends DataClass
     int? id,
     String? theme,
     bool? notificationsEnabled,
+    Value<String?> photoSyncServerUrl = const Value.absent(),
+    Value<String?> photoSyncApiKey = const Value.absent(),
+    Value<String?> photoRefServerUrl = const Value.absent(),
+    Value<String?> photoRefApiKey = const Value.absent(),
   }) => SettingsTableData(
     id: id ?? this.id,
     theme: theme ?? this.theme,
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+    photoSyncServerUrl: photoSyncServerUrl.present
+        ? photoSyncServerUrl.value
+        : this.photoSyncServerUrl,
+    photoSyncApiKey: photoSyncApiKey.present
+        ? photoSyncApiKey.value
+        : this.photoSyncApiKey,
+    photoRefServerUrl: photoRefServerUrl.present
+        ? photoRefServerUrl.value
+        : this.photoRefServerUrl,
+    photoRefApiKey: photoRefApiKey.present
+        ? photoRefApiKey.value
+        : this.photoRefApiKey,
   );
   SettingsTableData copyWithCompanion(SettingsTableCompanion data) {
     return SettingsTableData(
@@ -170,6 +335,18 @@ class SettingsTableData extends DataClass
       notificationsEnabled: data.notificationsEnabled.present
           ? data.notificationsEnabled.value
           : this.notificationsEnabled,
+      photoSyncServerUrl: data.photoSyncServerUrl.present
+          ? data.photoSyncServerUrl.value
+          : this.photoSyncServerUrl,
+      photoSyncApiKey: data.photoSyncApiKey.present
+          ? data.photoSyncApiKey.value
+          : this.photoSyncApiKey,
+      photoRefServerUrl: data.photoRefServerUrl.present
+          ? data.photoRefServerUrl.value
+          : this.photoRefServerUrl,
+      photoRefApiKey: data.photoRefApiKey.present
+          ? data.photoRefApiKey.value
+          : this.photoRefApiKey,
     );
   }
 
@@ -178,46 +355,83 @@ class SettingsTableData extends DataClass
     return (StringBuffer('SettingsTableData(')
           ..write('id: $id, ')
           ..write('theme: $theme, ')
-          ..write('notificationsEnabled: $notificationsEnabled')
+          ..write('notificationsEnabled: $notificationsEnabled, ')
+          ..write('photoSyncServerUrl: $photoSyncServerUrl, ')
+          ..write('photoSyncApiKey: $photoSyncApiKey, ')
+          ..write('photoRefServerUrl: $photoRefServerUrl, ')
+          ..write('photoRefApiKey: $photoRefApiKey')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, theme, notificationsEnabled);
+  int get hashCode => Object.hash(
+    id,
+    theme,
+    notificationsEnabled,
+    photoSyncServerUrl,
+    photoSyncApiKey,
+    photoRefServerUrl,
+    photoRefApiKey,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is SettingsTableData &&
           other.id == this.id &&
           other.theme == this.theme &&
-          other.notificationsEnabled == this.notificationsEnabled);
+          other.notificationsEnabled == this.notificationsEnabled &&
+          other.photoSyncServerUrl == this.photoSyncServerUrl &&
+          other.photoSyncApiKey == this.photoSyncApiKey &&
+          other.photoRefServerUrl == this.photoRefServerUrl &&
+          other.photoRefApiKey == this.photoRefApiKey);
 }
 
 class SettingsTableCompanion extends UpdateCompanion<SettingsTableData> {
   final Value<int> id;
   final Value<String> theme;
   final Value<bool> notificationsEnabled;
+  final Value<String?> photoSyncServerUrl;
+  final Value<String?> photoSyncApiKey;
+  final Value<String?> photoRefServerUrl;
+  final Value<String?> photoRefApiKey;
   const SettingsTableCompanion({
     this.id = const Value.absent(),
     this.theme = const Value.absent(),
     this.notificationsEnabled = const Value.absent(),
+    this.photoSyncServerUrl = const Value.absent(),
+    this.photoSyncApiKey = const Value.absent(),
+    this.photoRefServerUrl = const Value.absent(),
+    this.photoRefApiKey = const Value.absent(),
   });
   SettingsTableCompanion.insert({
     this.id = const Value.absent(),
     this.theme = const Value.absent(),
     this.notificationsEnabled = const Value.absent(),
+    this.photoSyncServerUrl = const Value.absent(),
+    this.photoSyncApiKey = const Value.absent(),
+    this.photoRefServerUrl = const Value.absent(),
+    this.photoRefApiKey = const Value.absent(),
   });
   static Insertable<SettingsTableData> custom({
     Expression<int>? id,
     Expression<String>? theme,
     Expression<bool>? notificationsEnabled,
+    Expression<String>? photoSyncServerUrl,
+    Expression<String>? photoSyncApiKey,
+    Expression<String>? photoRefServerUrl,
+    Expression<String>? photoRefApiKey,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (theme != null) 'theme': theme,
       if (notificationsEnabled != null)
         'notifications_enabled': notificationsEnabled,
+      if (photoSyncServerUrl != null)
+        'photo_sync_server_url': photoSyncServerUrl,
+      if (photoSyncApiKey != null) 'photo_sync_api_key': photoSyncApiKey,
+      if (photoRefServerUrl != null) 'photo_ref_server_url': photoRefServerUrl,
+      if (photoRefApiKey != null) 'photo_ref_api_key': photoRefApiKey,
     });
   }
 
@@ -225,11 +439,19 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsTableData> {
     Value<int>? id,
     Value<String>? theme,
     Value<bool>? notificationsEnabled,
+    Value<String?>? photoSyncServerUrl,
+    Value<String?>? photoSyncApiKey,
+    Value<String?>? photoRefServerUrl,
+    Value<String?>? photoRefApiKey,
   }) {
     return SettingsTableCompanion(
       id: id ?? this.id,
       theme: theme ?? this.theme,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      photoSyncServerUrl: photoSyncServerUrl ?? this.photoSyncServerUrl,
+      photoSyncApiKey: photoSyncApiKey ?? this.photoSyncApiKey,
+      photoRefServerUrl: photoRefServerUrl ?? this.photoRefServerUrl,
+      photoRefApiKey: photoRefApiKey ?? this.photoRefApiKey,
     );
   }
 
@@ -245,6 +467,18 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsTableData> {
     if (notificationsEnabled.present) {
       map['notifications_enabled'] = Variable<bool>(notificationsEnabled.value);
     }
+    if (photoSyncServerUrl.present) {
+      map['photo_sync_server_url'] = Variable<String>(photoSyncServerUrl.value);
+    }
+    if (photoSyncApiKey.present) {
+      map['photo_sync_api_key'] = Variable<String>(photoSyncApiKey.value);
+    }
+    if (photoRefServerUrl.present) {
+      map['photo_ref_server_url'] = Variable<String>(photoRefServerUrl.value);
+    }
+    if (photoRefApiKey.present) {
+      map['photo_ref_api_key'] = Variable<String>(photoRefApiKey.value);
+    }
     return map;
   }
 
@@ -253,7 +487,219 @@ class SettingsTableCompanion extends UpdateCompanion<SettingsTableData> {
     return (StringBuffer('SettingsTableCompanion(')
           ..write('id: $id, ')
           ..write('theme: $theme, ')
-          ..write('notificationsEnabled: $notificationsEnabled')
+          ..write('notificationsEnabled: $notificationsEnabled, ')
+          ..write('photoSyncServerUrl: $photoSyncServerUrl, ')
+          ..write('photoSyncApiKey: $photoSyncApiKey, ')
+          ..write('photoRefServerUrl: $photoRefServerUrl, ')
+          ..write('photoRefApiKey: $photoRefApiKey')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SettingEntriesTable extends SettingEntries
+    with TableInfo<$SettingEntriesTable, SettingEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SettingEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'setting_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SettingEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  SettingEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SettingEntry(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $SettingEntriesTable createAlias(String alias) {
+    return $SettingEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class SettingEntry extends DataClass implements Insertable<SettingEntry> {
+  final String key;
+  final String value;
+  const SettingEntry({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  SettingEntriesCompanion toCompanion(bool nullToAbsent) {
+    return SettingEntriesCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory SettingEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SettingEntry(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  SettingEntry copyWith({String? key, String? value}) =>
+      SettingEntry(key: key ?? this.key, value: value ?? this.value);
+  SettingEntry copyWithCompanion(SettingEntriesCompanion data) {
+    return SettingEntry(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingEntry(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SettingEntry &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class SettingEntriesCompanion extends UpdateCompanion<SettingEntry> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const SettingEntriesCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SettingEntriesCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<SettingEntry> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SettingEntriesCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return SettingEntriesCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SettingEntriesCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -3715,6 +4161,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $SettingsTableTable settingsTable = $SettingsTableTable(this);
+  late final $SettingEntriesTable settingEntries = $SettingEntriesTable(this);
   late final $RefItemsTable refItems = $RefItemsTable(this);
   late final $RefTagsTable refTags = $RefTagsTable(this);
   late final $RefItemTagsTable refItemTags = $RefItemTagsTable(this);
@@ -3724,12 +4171,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncMetaTable syncMeta = $SyncMetaTable(this);
   late final $RefFeedbackTable refFeedback = $RefFeedbackTable(this);
   late final RefDao refDao = RefDao(this as AppDatabase);
+  late final SettingsDao settingsDao = SettingsDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     settingsTable,
+    settingEntries,
     refItems,
     refTags,
     refItemTags,
@@ -3746,12 +4195,20 @@ typedef $$SettingsTableTableCreateCompanionBuilder =
       Value<int> id,
       Value<String> theme,
       Value<bool> notificationsEnabled,
+      Value<String?> photoSyncServerUrl,
+      Value<String?> photoSyncApiKey,
+      Value<String?> photoRefServerUrl,
+      Value<String?> photoRefApiKey,
     });
 typedef $$SettingsTableTableUpdateCompanionBuilder =
     SettingsTableCompanion Function({
       Value<int> id,
       Value<String> theme,
       Value<bool> notificationsEnabled,
+      Value<String?> photoSyncServerUrl,
+      Value<String?> photoSyncApiKey,
+      Value<String?> photoRefServerUrl,
+      Value<String?> photoRefApiKey,
     });
 
 class $$SettingsTableTableFilterComposer
@@ -3775,6 +4232,26 @@ class $$SettingsTableTableFilterComposer
 
   ColumnFilters<bool> get notificationsEnabled => $composableBuilder(
     column: $table.notificationsEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoSyncServerUrl => $composableBuilder(
+    column: $table.photoSyncServerUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoSyncApiKey => $composableBuilder(
+    column: $table.photoSyncApiKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoRefServerUrl => $composableBuilder(
+    column: $table.photoRefServerUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoRefApiKey => $composableBuilder(
+    column: $table.photoRefApiKey,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3802,6 +4279,26 @@ class $$SettingsTableTableOrderingComposer
     column: $table.notificationsEnabled,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get photoSyncServerUrl => $composableBuilder(
+    column: $table.photoSyncServerUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoSyncApiKey => $composableBuilder(
+    column: $table.photoSyncApiKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoRefServerUrl => $composableBuilder(
+    column: $table.photoRefServerUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoRefApiKey => $composableBuilder(
+    column: $table.photoRefApiKey,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SettingsTableTableAnnotationComposer
@@ -3821,6 +4318,26 @@ class $$SettingsTableTableAnnotationComposer
 
   GeneratedColumn<bool> get notificationsEnabled => $composableBuilder(
     column: $table.notificationsEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get photoSyncServerUrl => $composableBuilder(
+    column: $table.photoSyncServerUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get photoSyncApiKey => $composableBuilder(
+    column: $table.photoSyncApiKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get photoRefServerUrl => $composableBuilder(
+    column: $table.photoRefServerUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get photoRefApiKey => $composableBuilder(
+    column: $table.photoRefApiKey,
     builder: (column) => column,
   );
 }
@@ -3863,23 +4380,48 @@ class $$SettingsTableTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> theme = const Value.absent(),
                 Value<bool> notificationsEnabled = const Value.absent(),
+                Value<String?> photoSyncServerUrl = const Value.absent(),
+                Value<String?> photoSyncApiKey = const Value.absent(),
+                Value<String?> photoRefServerUrl = const Value.absent(),
+                Value<String?> photoRefApiKey = const Value.absent(),
               }) => SettingsTableCompanion(
                 id: id,
                 theme: theme,
                 notificationsEnabled: notificationsEnabled,
+                photoSyncServerUrl: photoSyncServerUrl,
+                photoSyncApiKey: photoSyncApiKey,
+                photoRefServerUrl: photoRefServerUrl,
+                photoRefApiKey: photoRefApiKey,
               ),
           createCompanionCallback:
               ({
                 Value<int> id = const Value.absent(),
                 Value<String> theme = const Value.absent(),
                 Value<bool> notificationsEnabled = const Value.absent(),
+                Value<String?> photoSyncServerUrl = const Value.absent(),
+                Value<String?> photoSyncApiKey = const Value.absent(),
+                Value<String?> photoRefServerUrl = const Value.absent(),
+                Value<String?> photoRefApiKey = const Value.absent(),
               }) => SettingsTableCompanion.insert(
                 id: id,
                 theme: theme,
                 notificationsEnabled: notificationsEnabled,
+                photoSyncServerUrl: photoSyncServerUrl,
+                photoSyncApiKey: photoSyncApiKey,
+                photoRefServerUrl: photoRefServerUrl,
+                photoRefApiKey: photoRefApiKey,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SettingsTableTable, SettingsTableData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SettingsTableTable,
+                    SettingsTableData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -3901,6 +4443,157 @@ typedef $$SettingsTableTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $SettingsTableTable, SettingsTableData>,
       ),
       SettingsTableData,
+      PrefetchHooks Function()
+    >;
+typedef $$SettingEntriesTableCreateCompanionBuilder =
+    SettingEntriesCompanion Function({
+      required String key,
+      required String value,
+      Value<int> rowid,
+    });
+typedef $$SettingEntriesTableUpdateCompanionBuilder =
+    SettingEntriesCompanion Function({
+      Value<String> key,
+      Value<String> value,
+      Value<int> rowid,
+    });
+
+class $$SettingEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $SettingEntriesTable> {
+  $$SettingEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SettingEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SettingEntriesTable> {
+  $$SettingEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SettingEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SettingEntriesTable> {
+  $$SettingEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$SettingEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SettingEntriesTable,
+          SettingEntry,
+          $$SettingEntriesTableFilterComposer,
+          $$SettingEntriesTableOrderingComposer,
+          $$SettingEntriesTableAnnotationComposer,
+          $$SettingEntriesTableCreateCompanionBuilder,
+          $$SettingEntriesTableUpdateCompanionBuilder,
+          (
+            SettingEntry,
+            BaseReferences<_$AppDatabase, $SettingEntriesTable, SettingEntry>,
+          ),
+          SettingEntry,
+          PrefetchHooks Function()
+        > {
+  $$SettingEntriesTableTableManager(
+    _$AppDatabase db,
+    $SettingEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SettingEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SettingEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SettingEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) =>
+                  SettingEntriesCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => SettingEntriesCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SettingEntriesTable, SettingEntry>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SettingEntriesTable,
+                    SettingEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SettingEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SettingEntriesTable,
+      SettingEntry,
+      $$SettingEntriesTableFilterComposer,
+      $$SettingEntriesTableOrderingComposer,
+      $$SettingEntriesTableAnnotationComposer,
+      $$SettingEntriesTableCreateCompanionBuilder,
+      $$SettingEntriesTableUpdateCompanionBuilder,
+      (
+        SettingEntry,
+        BaseReferences<_$AppDatabase, $SettingEntriesTable, SettingEntry>,
+      ),
+      SettingEntry,
       PrefetchHooks Function()
     >;
 typedef $$RefItemsTableCreateCompanionBuilder =
@@ -3955,7 +4648,7 @@ final class $$RefItemsTableReferences
   static MultiTypedResultKey<$RefItemTagsTable, List<RefItemTag>>
   _refItemTagsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.refItemTags,
-    aliasName: $_aliasNameGenerator(db.refItems.id, db.refItemTags.itemId),
+    aliasName: 'ref_items__id__ref_item_tags__item_id',
   );
 
   $$RefItemTagsTableProcessedTableManager get refItemTagsRefs {
@@ -3974,7 +4667,7 @@ final class $$RefItemsTableReferences
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
     db.refNotes,
-    aliasName: $_aliasNameGenerator(db.refItems.id, db.refNotes.itemId),
+    aliasName: 'ref_items__id__ref_notes__item_id',
   );
 
   $$RefNotesTableProcessedTableManager get refNotesRefs {
@@ -3992,7 +4685,7 @@ final class $$RefItemsTableReferences
   static MultiTypedResultKey<$RefAnnotationsTable, List<RefAnnotation>>
   _refAnnotationsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.refAnnotations,
-    aliasName: $_aliasNameGenerator(db.refItems.id, db.refAnnotations.itemId),
+    aliasName: 'ref_items__id__ref_annotations__item_id',
   );
 
   $$RefAnnotationsTableProcessedTableManager get refAnnotationsRefs {
@@ -4010,7 +4703,7 @@ final class $$RefItemsTableReferences
   static MultiTypedResultKey<$RefFeedbackTable, List<RefFeedbackRow>>
   _refFeedbackRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.refFeedback,
-    aliasName: $_aliasNameGenerator(db.refItems.id, db.refFeedback.itemId),
+    aliasName: 'ref_items__id__ref_feedback__item_id',
   );
 
   $$RefFeedbackTableProcessedTableManager get refFeedbackRefs {
@@ -4614,7 +5307,7 @@ class $$RefItemsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RefItemsTable, RefItem>(table),
                   $$RefItemsTableReferences(db, table, e),
                 ),
               )
@@ -4638,10 +5331,11 @@ class $$RefItemsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (refItemTagsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RefItem,
                           $RefItemsTable,
-                          RefItemTag
+                          RefItemTag,
+                          $RefItemTagsTable
                         >(
                           currentTable: table,
                           referencedTable: $$RefItemsTableReferences
@@ -4652,17 +5346,16 @@ class $$RefItemsTableTableManager
                                 table,
                                 p0,
                               ).refItemTagsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.itemId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'item_id',
                           typedResults: items,
                         ),
                       if (refNotesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RefItem,
                           $RefItemsTable,
-                          RefNote
+                          RefNote,
+                          $RefNotesTable
                         >(
                           currentTable: table,
                           referencedTable: $$RefItemsTableReferences
@@ -4673,17 +5366,16 @@ class $$RefItemsTableTableManager
                                 table,
                                 p0,
                               ).refNotesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.itemId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'item_id',
                           typedResults: items,
                         ),
                       if (refAnnotationsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RefItem,
                           $RefItemsTable,
-                          RefAnnotation
+                          RefAnnotation,
+                          $RefAnnotationsTable
                         >(
                           currentTable: table,
                           referencedTable: $$RefItemsTableReferences
@@ -4694,17 +5386,16 @@ class $$RefItemsTableTableManager
                                 table,
                                 p0,
                               ).refAnnotationsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.itemId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'item_id',
                           typedResults: items,
                         ),
                       if (refFeedbackRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           RefItem,
                           $RefItemsTable,
-                          RefFeedbackRow
+                          RefFeedbackRow,
+                          $RefFeedbackTable
                         >(
                           currentTable: table,
                           referencedTable: $$RefItemsTableReferences
@@ -4715,10 +5406,8 @@ class $$RefItemsTableTableManager
                                 table,
                                 p0,
                               ).refFeedbackRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.itemId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'item_id',
                           typedResults: items,
                         ),
                     ];
@@ -4774,7 +5463,7 @@ final class $$RefTagsTableReferences
   static MultiTypedResultKey<$RefItemTagsTable, List<RefItemTag>>
   _refItemTagsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.refItemTags,
-    aliasName: $_aliasNameGenerator(db.refTags.id, db.refItemTags.tagId),
+    aliasName: 'ref_tags__id__ref_item_tags__tag_id',
   );
 
   $$RefItemTagsTableProcessedTableManager get refItemTagsRefs {
@@ -4996,7 +5685,7 @@ class $$RefTagsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RefTagsTable, RefTag>(table),
                   $$RefTagsTableReferences(db, table, e),
                 ),
               )
@@ -5009,10 +5698,11 @@ class $$RefTagsTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (refItemTagsRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       RefTag,
                       $RefTagsTable,
-                      RefItemTag
+                      RefItemTag,
+                      $RefItemTagsTable
                     >(
                       currentTable: table,
                       referencedTable: $$RefTagsTableReferences
@@ -5022,8 +5712,8 @@ class $$RefTagsTableTableManager
                         table,
                         p0,
                       ).refItemTagsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.tagId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'tag_id',
                       typedResults: items,
                     ),
                 ];
@@ -5071,8 +5761,8 @@ final class $$RefItemTagsTableReferences
     extends BaseReferences<_$AppDatabase, $RefItemTagsTable, RefItemTag> {
   $$RefItemTagsTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $RefItemsTable _itemIdTable(_$AppDatabase db) => db.refItems
-      .createAlias($_aliasNameGenerator(db.refItemTags.itemId, db.refItems.id));
+  static $RefItemsTable _itemIdTable(_$AppDatabase db) =>
+      db.refItems.createAlias('ref_item_tags__item_id__ref_items__id');
 
   $$RefItemsTableProcessedTableManager get itemId {
     final $_column = $_itemColumn<String>('item_id')!;
@@ -5088,9 +5778,8 @@ final class $$RefItemTagsTableReferences
     );
   }
 
-  static $RefTagsTable _tagIdTable(_$AppDatabase db) => db.refTags.createAlias(
-    $_aliasNameGenerator(db.refItemTags.tagId, db.refTags.id),
-  );
+  static $RefTagsTable _tagIdTable(_$AppDatabase db) =>
+      db.refTags.createAlias('ref_item_tags__tag_id__ref_tags__id');
 
   $$RefTagsTableProcessedTableManager get tagId {
     final $_column = $_itemColumn<String>('tag_id')!;
@@ -5375,7 +6064,7 @@ class $$RefItemTagsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RefItemTagsTable, RefItemTag>(table),
                   $$RefItemTagsTableReferences(db, table, e),
                 ),
               )
@@ -5473,8 +6162,8 @@ final class $$RefNotesTableReferences
     extends BaseReferences<_$AppDatabase, $RefNotesTable, RefNote> {
   $$RefNotesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $RefItemsTable _itemIdTable(_$AppDatabase db) => db.refItems
-      .createAlias($_aliasNameGenerator(db.refNotes.itemId, db.refItems.id));
+  static $RefItemsTable _itemIdTable(_$AppDatabase db) =>
+      db.refItems.createAlias('ref_notes__item_id__ref_items__id');
 
   $$RefItemsTableProcessedTableManager get itemId {
     final $_column = $_itemColumn<String>('item_id')!;
@@ -5686,7 +6375,7 @@ class $$RefNotesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RefNotesTable, RefNote>(table),
                   $$RefNotesTableReferences(db, table, e),
                 ),
               )
@@ -5776,9 +6465,7 @@ final class $$RefAnnotationsTableReferences
   );
 
   static $RefItemsTable _itemIdTable(_$AppDatabase db) =>
-      db.refItems.createAlias(
-        $_aliasNameGenerator(db.refAnnotations.itemId, db.refItems.id),
-      );
+      db.refItems.createAlias('ref_annotations__item_id__ref_items__id');
 
   $$RefItemsTableProcessedTableManager get itemId {
     final $_column = $_itemColumn<String>('item_id')!;
@@ -5994,7 +6681,7 @@ class $$RefAnnotationsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RefAnnotationsTable, RefAnnotation>(table),
                   $$RefAnnotationsTableReferences(db, table, e),
                 ),
               )
@@ -6272,7 +6959,16 @@ class $$RefBoardsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$RefBoardsTable, RefBoard>(table),
+                  BaseReferences<_$AppDatabase, $RefBoardsTable, RefBoard>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6412,7 +7108,16 @@ class $$SyncMetaTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$SyncMetaTable, SyncMetaRow>(table),
+                  BaseReferences<_$AppDatabase, $SyncMetaTable, SyncMetaRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -6458,8 +7163,8 @@ final class $$RefFeedbackTableReferences
     extends BaseReferences<_$AppDatabase, $RefFeedbackTable, RefFeedbackRow> {
   $$RefFeedbackTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $RefItemsTable _itemIdTable(_$AppDatabase db) => db.refItems
-      .createAlias($_aliasNameGenerator(db.refFeedback.itemId, db.refItems.id));
+  static $RefItemsTable _itemIdTable(_$AppDatabase db) =>
+      db.refItems.createAlias('ref_feedback__item_id__ref_items__id');
 
   $$RefItemsTableProcessedTableManager get itemId {
     final $_column = $_itemColumn<String>('item_id')!;
@@ -6705,7 +7410,7 @@ class $$RefFeedbackTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$RefFeedbackTable, RefFeedbackRow>(table),
                   $$RefFeedbackTableReferences(db, table, e),
                 ),
               )
@@ -6775,6 +7480,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$SettingsTableTableTableManager get settingsTable =>
       $$SettingsTableTableTableManager(_db, _db.settingsTable);
+  $$SettingEntriesTableTableManager get settingEntries =>
+      $$SettingEntriesTableTableManager(_db, _db.settingEntries);
   $$RefItemsTableTableManager get refItems =>
       $$RefItemsTableTableManager(_db, _db.refItems);
   $$RefTagsTableTableManager get refTags =>
