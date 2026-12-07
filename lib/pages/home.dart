@@ -198,6 +198,7 @@ class _MainAppState extends ConsumerState<MainApp> with WidgetsBindingObserver {
       backgroundColor: Colors.black,
       body: Column(
         children: [
+          SizedBox(height: MediaQuery.paddingOf(context).top),
           SizedBox(
             height: 65,
             width: double.infinity,
