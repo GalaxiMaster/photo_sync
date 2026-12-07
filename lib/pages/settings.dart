@@ -52,21 +52,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         (s) => _controllers[s.key]!.text != _saved[s.key],
       );
 
-  Future<void> _load() async {
-    try {
-      final values = await ref.read(settingsProvider.future);
-      if (!mounted) return;
-      for (final s in AppSettings.all) {
-        final text = values[s.key] ?? s.defaultText;
-        _saved[s.key] = text;
-        _controllers[s.key]!.text = text;
-      }
-      setState(() {});
-    } catch (e) {
-      showErrorSnackbar('Could not load settings: $e');
+  void _load() {
+    final values = ref.read(settingsProvider);
+    for (final s in AppSettings.all) {
+      final text = values[s.key] ?? s.defaultText;
+      _saved[s.key] = text;
+      _controllers[s.key]!.text = text;
     }
   }
-
+  
   Future<void> _save() async {
     try {
       // Saved one at a time; only changed settings are written.

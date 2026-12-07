@@ -509,7 +509,7 @@ class _PersonPickerSheetState extends ConsumerState<_PersonPickerSheet> {
                         return ListTile(
                           leading: CircleAvatar(
                             backgroundColor: Colors.blueGrey.shade700,
-                            foregroundImage: CachedNetworkImageProvider(p.thumbnailUrl(ImmichConfig.baseUrl)),
+                            foregroundImage: CachedNetworkImageProvider(p.thumbnailUrl(ref.read(immichConfigProvider).baseUrl)),
                           ),
                           title: Text(
                             p.name,

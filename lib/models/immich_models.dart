@@ -1,12 +1,34 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:photo_sync/Widgets/search_popup.dart';
+import 'package:photo_sync/models/settings/app_settings.dart';
+import 'package:photo_sync/provider/settings_provider.dart';
 import 'package:photo_sync/services/tools.dart';
 
 class ImmichConfig {
-  static String baseUrl = dotenv.env['immich_url'] ?? '';
-  static String apiKey = dotenv.env['immich_api_key'] ?? '';
+  const ImmichConfig({required this.baseUrl, required this.apiKey});
+
+  final String baseUrl;
+  final String apiKey;
+
+  bool get isConfigured => baseUrl.isNotEmpty && apiKey.isNotEmpty;
+
+  String thumbnailUrl(ImageAsset asset, {String size = 'thumbnail'}) =>
+      '$baseUrl/api/assets/${asset.id}/thumbnail?size=$size';
+
+  /// Local file path if the asset exists on device, otherwise the server URL.
+  String originalUrl(ImageAsset asset) =>
+      asset.localPath ?? '$baseUrl/api/assets/${asset.id}/original';
+
+  /// Headers needed to load Immich URLs (e.g. for Image.network / CachedNetworkImage).
+  Map<String, String> get authHeaders => {'x-api-key': apiKey};
 }
+
+final immichConfigProvider = Provider<ImmichConfig>((ref) => ImmichConfig(
+    baseUrl: ref.watch(settingValue(AppSettings.photoSyncServerUrl)),
+    apiKey: ref.watch(settingValue(AppSettings.photoSyncApiKey)),
+  )
+);
 
 class ImageAsset {
   final String id;
@@ -116,11 +138,6 @@ class ImageAsset {
       MediaType.all => true,
     };
   }
-  String thumbnailUrl({String size = 'thumbnail'}) => '${ImmichConfig.baseUrl}/api/assets/$id/thumbnail?size=$size';
-
-  String get originalUrl => localPath == null 
-    ? '${ImmichConfig.baseUrl}/api/assets/$id/original' 
-    : localPath!;
 
   bool get isRaw => 
       (['image/dng', 'image/arw', 'image/cr2'].contains(mimeType?.toLowerCase())) ||

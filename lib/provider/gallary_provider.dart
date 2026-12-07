@@ -94,7 +94,12 @@ class _CacheEntry {
 }
 
 
-final immichServiceProvider = Provider<ImmichService>((_) => ImmichService());
+final immichServiceProvider = Provider<ImmichService>((ref) {
+  final config = ref.watch(immichConfigProvider);
+  final service = ImmichService(config);
+  ref.onDispose(service.close);
+  return service;
+});
 
 final galleryBucketProvider = NotifierProvider<GalleryBucketNotifier, GalleryBucketState>(
   GalleryBucketNotifier.new,

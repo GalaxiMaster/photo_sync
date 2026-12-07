@@ -71,8 +71,8 @@ class PersonBox extends ConsumerWidget {
                     CircleAvatar(
                       radius: itemWidth / 2 - 4,
                       foregroundImage: CachedNetworkImageProvider(
-                        person.thumbnailUrl(ImmichConfig.baseUrl),
-                        headers: {'x-api-key': ImmichConfig.apiKey},
+                        person.thumbnailUrl(ref.read(immichConfigProvider).baseUrl),
+                        headers: {'x-api-key': ref.read(immichConfigProvider).apiKey},
                       ),
                       child: Text(person.name.isNotEmpty ? person.name[0] : '?'),
                     ),

@@ -33,8 +33,10 @@ class ServerResolver {
           receiveTimeout: const Duration(minutes: 2),
         ));
   final Dio _dio;
+  
+  void close() => _dio.close(force: true);
 
-    Future<Resolved> resolve(String url, {void Function(double)? onProgress}) async {
+  Future<Resolved> resolve(String url, {void Function(double)? onProgress}) async {
     final res = await _dio.post('/resolve', data: {'url': url});
     final d = res.data as Map<String, dynamic>;
     final id = d['id'] as String;

@@ -13,8 +13,7 @@ class SettingEntries extends Table {
 }
 
 @DriftAccessor(tables: [SettingEntries])
-class SettingsDao extends DatabaseAccessor<AppDatabase>
-    with _$SettingsDaoMixin {
+class SettingsDao extends DatabaseAccessor<AppDatabase> with _$SettingsDaoMixin {
   SettingsDao(super.db);
 
   Future<Map<String, String>> getAll() async {

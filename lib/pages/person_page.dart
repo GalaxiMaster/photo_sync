@@ -40,8 +40,8 @@ class _PersonPageState extends ConsumerState<PersonPage> {
             CircleAvatar(
               radius: 50,
               foregroundImage: CachedNetworkImageProvider(
-                person.thumbnailUrl(ImmichConfig.baseUrl),
-                headers: {'x-api-key': ImmichConfig.apiKey},
+                person.thumbnailUrl(ref.read(immichConfigProvider).baseUrl),
+                headers: {'x-api-key': ref.read(immichConfigProvider).apiKey},
               ),
               child: Text(person.name.isNotEmpty ? person.name[0] : '?'),
             ),

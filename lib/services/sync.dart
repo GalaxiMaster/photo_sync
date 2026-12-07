@@ -2,11 +2,12 @@ import 'dart:io';
 import 'dart:math';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/models/app_settings_models.dart';
 import 'package:photo_sync/models/blob_store.dart';
+import 'package:photo_sync/models/settings/app_settings.dart';
 import 'package:photo_sync/provider/database_providers.dart';
+import 'package:photo_sync/provider/settings_provider.dart';
 
 class SyncRow {
   SyncRow({required this.table, required this.id, required this.updatedAt,
@@ -44,6 +45,8 @@ class SyncApi {
         receiveTimeout: const Duration(minutes: 2),
       ));
   final Dio _dio;
+
+  void close() => _dio.close(force: true);
 
   /// Returns the ids ("table/id") the server accepted.
   Future<Set<String>> push(List<SyncRow> rows) async {
@@ -88,7 +91,14 @@ class SyncApi {
       _dio.download('/thumbs/$hash', savePath);
 }
 
-final syncApiProvider = Provider<SyncApi>((ref) => SyncApi(dotenv.env['SYNC_URL']!, dotenv.env['API_TOKEN']!));
+final syncApiProvider = Provider<SyncApi>((ref) {
+  final url = ref.watch(settingValue(AppSettings.photoRefServerUrl));
+  final token = ref.watch(settingValue(AppSettings.photoRefApiKey));
+
+  final api = SyncApi('$url/sync', token);
+  ref.onDispose(api.close);
+  return api;
+});
 
 class _Spec {
   const _Spec(this.table, this.pk);
@@ -99,11 +109,11 @@ class _Spec {
 }
 
 Variable _v(Object? x) => switch (x) {
-      null => Variable<String>(null),
-      int i => Variable<int>(i),
-      double d => Variable<double>(d),
-      _ => Variable<String>(x.toString()),
-    };
+  null => Variable<String>(null),
+  int i => Variable<int>(i),
+  double d => Variable<double>(d),
+  _ => Variable<String>(x.toString()),
+};
 
 class SyncService {
   SyncService(this.db, this.api, this.store);

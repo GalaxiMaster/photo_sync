@@ -145,12 +145,12 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
                               child: active.imageSources.contains(ImageSource.immich)
                                 ? CachedNetworkImage(
                                   key: _imageKey,
-                                  imageUrl: currentImage.thumbnailUrl(size: 'preview'),
-                                  httpHeaders: {'x-api-key': ImmichConfig.apiKey},
+                                  imageUrl: ref.read(immichConfigProvider).thumbnailUrl(currentImage, size: 'preview'),
+                                  httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
                                   fit: BoxFit.contain,
                                   placeholder: (_, _) => CachedNetworkImage(
-                                    imageUrl: currentImage.thumbnailUrl(size: 'preview'),
-                                    httpHeaders: {'x-api-key': ImmichConfig.apiKey},
+                                    imageUrl: ref.read(immichConfigProvider).thumbnailUrl(currentImage, size: 'preview'),
+                                    httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
                                     fit: BoxFit.cover,
                                     errorWidget: (_, _, _) => const Icon(
                                       Icons.broken_image,
@@ -275,8 +275,8 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
                                                     preview: true,
                                                   )
                                                 : CachedNetworkImage(
-                                                    imageUrl: a.thumbnailUrl(size: 'preview'),
-                                                    httpHeaders: {'x-api-key': ImmichConfig.apiKey},
+                                                    imageUrl: ref.read(immichConfigProvider).thumbnailUrl(a, size: 'preview'),
+                                                    httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
                                                     fit: BoxFit.cover,
                                                     errorWidget: (_, _, _) => const Icon(
                                                       Icons.broken_image,

@@ -1,9 +1,10 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_sync/models/app_settings_models.dart';
+import 'package:photo_sync/models/settings/app_settings.dart';
 import 'package:photo_sync/provider/ref_providers.dart';
+import 'package:photo_sync/provider/settings_provider.dart';
 
 class SearchResponse {
   SearchResponse(this.ids, this.label);
@@ -45,6 +46,8 @@ class SearchApi {
         ));
   final Dio _dio;
 
+  void close() => _dio.close(force: true);
+
   Future<SearchResponse> search(String q, {double? margin, double? minSim}) async {
     final res = await _dio.get('/search', queryParameters: {
       'q': q,
@@ -64,8 +67,14 @@ class SearchApi {
   }
 }
 
-final searchApiProvider = Provider<SearchApi>(
-    (ref) => SearchApi(dotenv.env['ML_URL']!, dotenv.env['API_TOKEN']!));
+final searchApiProvider = Provider<SearchApi>((ref) {
+  final url = ref.watch(settingValue(AppSettings.photoRefServerUrl));
+  final token = ref.watch(settingValue(AppSettings.photoRefApiKey));
+
+  final api = SearchApi('$url/ml', token);
+  ref.onDispose(api.close);
+  return api;
+});
 
 List<RefItem> fuse(List<RefItem> keyword, List<RefItem> semantic) {
   final scores = <String, double>{};

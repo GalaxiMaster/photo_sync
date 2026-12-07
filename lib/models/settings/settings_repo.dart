@@ -31,14 +31,15 @@ class SettingsRepository {
   ) async {
     final result = await _dao.getAll();
 
-    for (final s in settings.where((s) => s.secret)) {
+    await Future.wait(settings.where((s) => s.secret).map((s) async {
       try {
         final value = await _bounded(_secure.read(key: s.key), 'read ${s.key}');
         if (value != null) result[s.key] = value;
       } catch (e) {
         debugPrint('Settings: secure storage failed for ${s.key}: $e');
       }
-    }
+    }));
+
     return result;
   }
 

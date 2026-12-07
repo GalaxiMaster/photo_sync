@@ -7,16 +7,18 @@ import 'package:photo_sync/models/immich_models.dart';
 class ImmichService {
   late final Dio _dio;
 
-  ImmichService() {
+  ImmichService(ImmichConfig config) {
     _dio = Dio(BaseOptions(
-      baseUrl: '${ImmichConfig.baseUrl}/api',
+      baseUrl: '${config.baseUrl}/api',
       headers: {
-        'x-api-key': ImmichConfig.apiKey,
+        'x-api-key': config.apiKey,
         'Content-Type': 'application/json',
         'Accept': 'application/json',
       },
     ));
   }
+
+  void close() => _dio.close(force: true);
 
   Future<List<ImageAsset>> fetchImages({int page = 1, int pageSize = 80}) async {
     final response = await _dio.post('/search/metadata', data: {
@@ -400,7 +402,6 @@ extension GalleryItemX on GalleryItem {
     SingleAsset(asset: var a) => a.isRaw,
     StackedAssets(containsRaw: var raw) => raw,
   };
-  String thumbnailUrl({String size = 'thumbnail'}) => leadAsset.thumbnailUrl(size: size);
   String get originalFileName => leadAsset.originalFileName;
   String get id => leadAsset.id;
   DateTime get fileCreatedAt => leadAsset.fileCreatedAt;

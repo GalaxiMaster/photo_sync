@@ -361,11 +361,10 @@ class _InfoView extends ConsumerWidget {
                                           child: ClipOval(
                                             child: CachedNetworkImage(
                                               imageUrl: person.thumbnailUrl(
-                                                ImmichConfig.baseUrl,
+                                                ref.read(immichConfigProvider).baseUrl,
                                               ),
                                               httpHeaders: {
-                                                'x-api-key':
-                                                    ImmichConfig.apiKey,
+                                                'x-api-key': ref.read(immichConfigProvider).apiKey,
                                               },
                                               fit: BoxFit.contain,
                                               placeholder: (context, url) =>
@@ -695,9 +694,9 @@ class PeopleListPanel extends ConsumerWidget {
                               cursor: SystemMouseCursors.click,
                               child: CachedNetworkImage(
                                 imageUrl: person.thumbnailUrl(
-                                  ImmichConfig.baseUrl,
+                                  ref.read(immichConfigProvider).baseUrl,
                                 ),
-                                httpHeaders: {'x-api-key': ImmichConfig.apiKey},
+                                httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
                                 fit: BoxFit.contain,
                                 placeholder: (context, url) => const Padding(
                                   padding: EdgeInsets.all(16.0),
@@ -785,8 +784,8 @@ class EditPeoplePanel extends ConsumerWidget {
                   return ListTile(
                     leading: CircleAvatar(
                       backgroundImage: CachedNetworkImageProvider(
-                        person.thumbnailUrl(ImmichConfig.baseUrl),
-                        headers: {'x-api-key': ImmichConfig.apiKey},
+                        person.thumbnailUrl(ref.read(immichConfigProvider).baseUrl),
+                        headers: {'x-api-key': ref.read(immichConfigProvider).apiKey},
                       ),
                     ),
                     title: Text(

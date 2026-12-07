@@ -579,8 +579,8 @@ class ImageTile extends ConsumerWidget {
       ],
       child: asset.imageSources.contains(ImageSource.immich)
           ? CachedNetworkImage(
-            imageUrl: asset.thumbnailUrl(),
-            httpHeaders: {'x-api-key': ImmichConfig.apiKey},
+            imageUrl: ref.read(immichConfigProvider).thumbnailUrl(asset.leadAsset),
+            httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
             fit: BoxFit.cover,
             memCacheWidth: 300,
             fadeInDuration: Duration.zero,
@@ -690,7 +690,7 @@ class _LocalImageState extends ConsumerState<LocalImage> {
     if (widget.asset.isRaw) {
       return _EmbeddedJpegImage(
         future: _rawFuture!,
-        cacheKey: widget.asset.originalUrl,
+        cacheKey: widget.asset.id,
         exifInfo: widget.asset.exifInfo,
         cacheWidth: widget.preview ? 400 : (widget.asset.exifInfo['exifImageWidth'] ?? 0),
       );
@@ -702,7 +702,7 @@ class _LocalImageState extends ConsumerState<LocalImage> {
         File(widget.asset.localPath!),
         fit: BoxFit.cover,
         cacheWidth: widget.preview ? 200 : null,
-        key: ValueKey(widget.asset.originalUrl),
+        key: ValueKey(widget.asset.id),
         frameBuilder: (_, child, frame, wasSync) =>
             wasSync || frame != null ? child : const ColoredBox(color: Color(0xFF1A1A1A)),
         errorBuilder: (_, _, _) => const _ErrorTile(),
@@ -735,7 +735,7 @@ class _VideoTileState extends ConsumerState<_VideoTile> {
         SizedBox.expand(
           child: _EmbeddedJpegImage(
             future: _future,
-            cacheKey: widget.asset.originalUrl,
+            cacheKey: widget.asset.id, // ! check someday if this breaks something: changed cachekey in a bunch of these fields from originalUrl to the asset Id
             exifInfo: widget.asset.exifInfo,
           ),
         ),

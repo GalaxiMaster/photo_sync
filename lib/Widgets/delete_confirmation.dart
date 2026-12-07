@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart';
 import 'package:photo_sync/models/immich_models.dart';
@@ -218,15 +219,15 @@ Future<List<ImageAsset>> confirmExternalSourceDelete(
   return result ?? [];
 }
 
-class _ExternalDeleteDialog extends StatefulWidget {
+class _ExternalDeleteDialog extends ConsumerStatefulWidget {
   final List<ImageAsset> assets;
   const _ExternalDeleteDialog({required this.assets});
 
   @override
-  State<_ExternalDeleteDialog> createState() => _ExternalDeleteDialogState();
+  ConsumerState<_ExternalDeleteDialog> createState() => _ExternalDeleteDialogState();
 }
 
-class _ExternalDeleteDialogState extends State<_ExternalDeleteDialog> {
+class _ExternalDeleteDialogState extends ConsumerState<_ExternalDeleteDialog> {
   late final Set<String> _selected;
 
   @override
@@ -328,8 +329,8 @@ class _ExternalDeleteDialogState extends State<_ExternalDeleteDialog> {
                                   width: 56,
                                   height: 56,
                                   child: CachedNetworkImage(
-                                    imageUrl: asset.thumbnailUrl(),
-                                    httpHeaders: {'x-api-key': ImmichConfig.apiKey},
+                                    imageUrl: ref.read(immichConfigProvider).thumbnailUrl(asset),
+                                    httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
                                     fit: BoxFit.cover,
                                     placeholder: (_, _) => const ColoredBox(color: Color(0xFF1A1A1A)),
                                     errorWidget: (_, _, _) => _ImmichAssetTypeBadge(ext: ext),
