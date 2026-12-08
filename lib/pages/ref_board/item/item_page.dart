@@ -267,9 +267,9 @@ class _Viewer extends ConsumerWidget {
               Image.file(
                 blobs.originalFile(item.blobHash!),
                 fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Center(
+                errorBuilder: (_, e, _) => Center(
                   child: Text(
-                    "This image format can't be previewed here.",
+                    "This image format can't be previewed here. \n $e",
                     style: TextStyle(color: Colors.white54),
                   ),
                 ),
