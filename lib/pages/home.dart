@@ -23,6 +23,7 @@ import 'package:photo_sync/provider/ref_providers.dart';
 import 'package:photo_sync/provider/selection_provider.dart';
 import 'package:photo_sync/services/api_service.dart';
 import 'package:photo_sync/services/ml.dart';
+import 'package:photo_sync/services/storage_service.dart';
 import 'package:photo_sync/services/sync.dart';
 import '../provider/gallary_provider.dart';
 
@@ -590,6 +591,18 @@ class PhotoRefSelectBar extends StatelessWidget {
               ],
             ),
           ),
+        ),
+        IconButton(
+          onPressed: () async { // todo clean
+            for (final itemId in selection) {
+              final on = ref.watch(pinnedItemsProvider).value?.contains(itemId) ?? false;
+              (await ref.read(storageServiceProvider.future)).setItemPinned(itemId, !on);
+            }
+          },
+          visualDensity: VisualDensity.compact,
+          iconSize: iconSize,
+          tooltip: 'Pin',
+          icon: const Icon(Icons.pin, color: Colors.white),
         ),
         IconButton(
           key: deleteKey,

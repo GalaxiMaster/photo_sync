@@ -8,25 +8,28 @@ import 'package:photo_sync/models/blob_store.dart';
 import 'package:photo_sync/models/settings/app_settings.dart';
 import 'package:photo_sync/provider/database_providers.dart';
 import 'package:photo_sync/provider/settings_provider.dart';
+import 'package:photo_sync/services/storage_service.dart';
 
 class SyncRow {
-  SyncRow({required this.table, required this.id, required this.updatedAt,
-      required this.deleted, required this.data, this.seq});
+  SyncRow(
+    {required this.table, required this.id, required this.updatedAt,
+    required this.deleted, required this.data, this.seq}
+  );
   final String table, id;
-  final int updatedAt;          // ms since epoch
+  final int updatedAt; // ms since epoch
   final bool deleted;
   final Map<String, dynamic> data;
   final int? seq;
 
   Map<String, dynamic> toJson() => {
-        'table': table, 'id': id, 'updatedAt': updatedAt,
-        'deleted': deleted, 'data': data,
-      };
+    'table': table, 'id': id, 'updatedAt': updatedAt,
+    'deleted': deleted, 'data': data,
+  };
   factory SyncRow.fromJson(Map<String, dynamic> j) => SyncRow(
-        table: j['table'], id: j['id'], updatedAt: j['updatedAt'],
-        deleted: j['deleted'], data: Map<String, dynamic>.from(j['data']),
-        seq: j['seq'],
-      );
+    table: j['table'], id: j['id'], updatedAt: j['updatedAt'],
+    deleted: j['deleted'], data: Map<String, dynamic>.from(j['data']),
+    seq: j['seq'],
+  );
 }
 
 class PullResult {
@@ -84,11 +87,19 @@ class SyncApi {
         }));
   }
 
-  Future<void> downloadBlob(String hash, String savePath) =>
-      _dio.download('/blobs/$hash', savePath);
-
   Future<void> downloadThumb(String hash, String savePath) =>
       _dio.download('/thumbs/$hash', savePath);
+      
+  Future<void> downloadBlob(String hash, String savePath,
+          {void Function(int, int)? onProgress}) =>
+      _dio.download('/blobs/$hash', savePath, onReceiveProgress: onProgress);
+
+  Future<void> downloadScaled(String hash, String savePath,
+          {required double maxMp, required int quality, void Function(int, int)? onProgress}) =>
+      _dio.download('/blobs/$hash/scaled', savePath,
+          queryParameters: {'max_mp': maxMp, 'q': quality}, onReceiveProgress: onProgress);
+
+  Future<void> ping() => _dio.get('/health');
 }
 
 final syncApiProvider = Provider<SyncApi>((ref) {
@@ -116,11 +127,11 @@ Variable _v(Object? x) => switch (x) {
 };
 
 class SyncService {
-  SyncService(this.db, this.api, this.store);
+  SyncService(this.db, this.api, this.store, this.storage);
   final AppDatabase db;
   final SyncApi api;
   final BlobStore store;
-
+  final StorageService storage;
   static const _specs = [
     _Spec('ref_items', ['id']),
     _Spec('ref_tags', ['id']),
@@ -145,17 +156,19 @@ class SyncService {
     } finally {
       _running = false;
     }
+    await _push();
+    await _pull();
+    storage.reconcile().ignore(); // start fetching device copies in the background
   }
 
-  // ---------- push ----------
-
+  // push
   Future<void> _push() async {
     for (final spec in _specs) {
       final pending = (await db
-              .customSelect("SELECT * FROM ${spec.table} WHERE sync_state != 'synced'")
-              .get())
-          .map((r) => r.data)
-          .toList();
+          .customSelect("SELECT * FROM ${spec.table} WHERE sync_state != 'synced'")
+          .get())
+        .map((r) => r.data)
+        .toList();
 
       for (var i = 0; i < pending.length; i += 200) {
         var chunk = pending.sublist(i, min(i + 200, pending.length));
@@ -186,8 +199,7 @@ class SyncService {
     }
   }
 
-  /// Upload originals the server doesn't have. Items whose blob can't be
-  /// uploaded are held back so other devices never see an item with no image.
+  /// Upload originals the server doesn't have. Items whose blob can't be uploaded are held back so other devices never see an item with no image.
   Future<List<Map<String, dynamic>>> _withBlobsUploaded(List<Map<String, dynamic>> rows) async {
     final hashes = {
       for (final r in rows) ...[
@@ -210,7 +222,7 @@ class SyncService {
     return rows.where((r) => !failed.contains(r['blob_hash'])).toList();
   }
 
-  // ---------- pull ----------
+  // pull
 
   Future<void> _pull() async {
     var since = await _seq();
@@ -271,8 +283,7 @@ class SyncService {
     return true;
   }
 
-  // ---------- blobs ----------
-
+  // blobs
   Future<void> _fetchThumbs(Set<String> hashes) async {
     for (final h in hashes) {
       final f = store.thumbFile(h);
@@ -303,8 +314,7 @@ class SyncService {
     return dest;
   }
 
-  // ---------- cursor ----------
-
+  // cursor
   Future<int> _seq() async {
     final row = await (db.select(db.syncMeta)
           ..where((t) => t.metaKey.equals('last_pull_seq')))
@@ -317,7 +327,8 @@ class SyncService {
 }
 
 final syncServiceProvider = FutureProvider<SyncService>((ref) async => SyncService(
-      ref.read(databaseProvider),
-      ref.read(syncApiProvider),
-      await BlobStore.open(),
-    ));
+  ref.read(databaseProvider),
+  ref.read(syncApiProvider),
+  await BlobStore.open(),
+  await ref.read(storageServiceProvider.future)
+));

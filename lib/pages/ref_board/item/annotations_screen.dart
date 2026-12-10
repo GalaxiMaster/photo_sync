@@ -8,6 +8,7 @@ import 'package:photo_sync/models/app_settings_models.dart';
 import 'package:photo_sync/provider/ref_providers.dart';
 import 'package:photo_sync/services/annotations_service.dart';
 import 'package:photo_sync/services/crop_service.dart';
+import 'package:photo_sync/services/storage_service.dart';
 import 'package:photo_sync/services/sync.dart';
 import 'package:uuid/uuid.dart';
 // + your imports: annotations.dart, RefItem, refDaoProvider, syncServiceProvider, parseCrop (crop_service.dart)
@@ -376,10 +377,10 @@ Future<void> annotateItem(BuildContext context, WidgetRef ref, RefItem item) asy
   if (item.kind != 'image' || item.blobHash == null) return;
   final messenger = ScaffoldMessenger.of(context);
   final navigator = Navigator.of(context);
-  final syncF = ref.read(syncServiceProvider.future);
+  final storageF = ref.read(storageServiceProvider.future);
   try {
-    // downloads the image first if it arrived from another device
-    final file = await (await syncF).ensureOriginal(item.blobHash!);
+    final storage = await storageF;
+    final file = await storage.ensureViewable(item.blobHash!); // downloads a copy if missing
     if (!context.mounted) return;
     await navigator.push(MaterialPageRoute(
         builder: (_) => AnnotateScreen(item: item, file: file)));

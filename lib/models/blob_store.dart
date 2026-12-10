@@ -51,6 +51,20 @@ class BlobStore {
     }
     return StoredImage(hash: hash, mime: _mimeFor(source.path), width: w, height: h);
   }
+  File cacheFile(String hash) =>
+      File(p.join(root.path, 'cache', hash.substring(0, 2), hash));
+      
+  Directory get cacheDir => Directory(p.join(root.path, 'cache'));
+  Directory get originalsDir => Directory(p.join(root.path, 'originals'));
+
+  /// The best copy already on this device: original, else device copy, else thumbnail.
+  File bestFile(String hash) {
+    final o = originalFile(hash);
+    if (o.existsSync()) return o;
+    final c = cacheFile(hash);
+    if (c.existsSync()) return c;
+    return thumbFile(hash);
+  }
 }
 
 // Runs in a background isolate. Note: the `image` package cannot decode HEIC;

@@ -78,8 +78,8 @@ class RefDao extends DatabaseAccessor<AppDatabase> with _$RefDaoMixin {
       ..orderBy([OrderingTerm.desc(count), OrderingTerm.asc(refTags.name)]);
 
     return q.watch().map((rows) => [
-          for (final r in rows) TagCount(r.readTable(refTags), r.read(count) ?? 0),
-        ]);
+      for (final r in rows) TagCount(r.readTable(refTags), r.read(count) ?? 0),
+    ]);
   }
 
   // Keyword search over title, body, notes, tags and URL.

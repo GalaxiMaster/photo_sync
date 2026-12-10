@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:photo_sync/Widgets/snack_bars.dart';
 import 'package:photo_sync/models/settings/app_settings.dart';
 import 'package:photo_sync/models/settings/settings.dart';
+import 'package:photo_sync/pages/ref_board/storage_screen.dart';
 import 'package:photo_sync/provider/settings_provider.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
@@ -146,6 +147,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         style: TextStyle(color: Colors.white54),
                       ),
                     ),
+                  FilledButton(
+                    onPressed: ()=> Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => StorageScreen())
+                    ), 
+                    child: Text('storage screen temp')
+                  )
                 ],
               ),
             ),

@@ -1,10 +1,11 @@
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide Column;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/Widgets/Side_Panels/photo_info_panel.dart';
 import 'package:photo_sync/models/app_settings_models.dart';
 import 'package:photo_sync/pages/ref_board/boards/board_screen.dart';
 import 'package:photo_sync/pages/ref_board/item/annotations_screen.dart';
+import 'package:photo_sync/pages/ref_board/item/item_image.dart';
 import 'package:photo_sync/pages/ref_board/item/note_page.dart';
 import 'package:photo_sync/services/ref_item_actions.dart';
 import '../../../provider/ref_providers.dart';
@@ -235,51 +236,109 @@ class _ItemPageState extends ConsumerState<ItemPage> {
 
 }
 
-class _Viewer extends ConsumerWidget {
+class _Viewer extends ConsumerStatefulWidget {
   const _Viewer({required this.item, required this.guide});
   final RefItem item;
   final Guide guide;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Viewer> createState() => _ViewerState();
+}
+
+class _ViewerState extends ConsumerState<_Viewer> {
+  final _img = ItemImageController();
+
+  @override
+  void dispose() {
+    _img.dispose();
+    super.dispose();
+  }
+
+  Widget _controls() => Positioned(
+    left: 12,
+    right: 12,
+    bottom: 12,
+    child: SafeArea(
+      child: ListenableBuilder(
+        listenable: _img,
+        builder: (context, _) {
+          final chips = <Widget>[
+            if (_img.error != null)
+              Text(_img.error!,
+                  style: const TextStyle(
+                      color: Colors.white, shadows: [Shadow(blurRadius: 4)])),
+            if (_img.error != null)
+              ActionChip(
+                avatar: const Icon(Icons.refresh, size: 18),
+                label: const Text('Retry'),
+                onPressed: _img.retry,
+              ),
+            if (_img.canLoadFull)
+              ActionChip(
+                avatar: const Icon(Icons.high_quality, size: 18),
+                label: Text(_img.level == ImageLevel.thumb
+                    ? 'Preview only · load full quality'
+                    : 'Reduced size · load full quality'),
+                onPressed: _img.loadFull,
+              ),
+          ];
+          if (!_img.busy && chips.isEmpty) return const SizedBox.shrink();
+          return Column(mainAxisSize: MainAxisSize.min, children: [
+            if (_img.busy) LinearProgressIndicator(value: _img.progress),
+            if (chips.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: chips,
+              ),
+            ],
+          ]);
+        },
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
     if (item.kind != 'image' || item.blobHash == null) {
       return EditableItemPage(
         item: item,
-        onBodyChanged: (value)=>ref.read(refDaoProvider).updateItem(item.id, RefItemsCompanion(bodyText: Value(value))),
-        onTitleChanged: (value)=>ref.read(refDaoProvider).updateItem(item.id, RefItemsCompanion(title: Value(value))),
+        onBodyChanged: (value) => ref
+          .read(refDaoProvider)
+          .updateItem(item.id, RefItemsCompanion(bodyText: Value(value))),
+        onTitleChanged: (value) => ref
+          .read(refDaoProvider)
+          .updateItem(item.id, RefItemsCompanion(title: Value(value))),
       );
     }
-    final blobs = ref.watch(refBlobStoreProvider);
-    final ratio =
-        (item.width != null && item.height != null && item.height! > 0)
-        ? item.width! / item.height!
-        : 4 / 3;
+    final ratio = (item.width != null && item.height != null && item.height! > 0)
+      ? item.width! / item.height!
+      : 4 / 3;
 
-    // AspectRatio keeps the guide overlay exactly on the image bounds.
-    return InteractiveViewer(
-      maxScale: 8,
-      child: Center(
-        child: AspectRatio(
-          aspectRatio: ratio,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Image.file(
-                blobs.originalFile(item.blobHash!),
-                fit: BoxFit.contain,
-                errorBuilder: (_, e, _) => Center(
-                  child: Text(
-                    "This image format can't be previewed here. \n $e",
-                    style: TextStyle(color: Colors.white54),
-                  ),
+    return Stack(children: [
+      Positioned.fill(
+        child: InteractiveViewer(
+          maxScale: 8,
+          child: Center(
+            // AspectRatio keeps the guide and annotations exactly on the image bounds.
+            child: AspectRatio(
+              aspectRatio: ratio,
+              child: Stack(fit: StackFit.expand, children: [
+                AnnotationOverlay(
+                  item: item,
+                  child: ItemImage(item: item, controller: _img),
                 ),
-              ),
-              IgnorePointer(child: CustomPaint(painter: GuidePainter(guide))),
-            ],
+                IgnorePointer(child: CustomPaint(painter: GuidePainter(widget.guide))),
+              ]),
+            ),
           ),
         ),
       ),
-    );
+      _controls(), // outside the InteractiveViewer, so it doesn't zoom with the photo
+    ]);
   }
 }
-
