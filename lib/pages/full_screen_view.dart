@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -138,37 +139,32 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
                       children: [
                         Center(
                           child: InteractiveViewer(
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: MediaQuery.of(context).size.width * 0.85,
-                              ),
-                              child: active.imageSources.contains(ImageSource.immich)
-                                ? CachedNetworkImage(
-                                  key: _imageKey,
-                                  imageUrl: ref.read(immichConfigProvider).thumbnailUrl(currentImage, size: 'preview'),
+                            child: active.imageSources.contains(ImageSource.immich)
+                              ? CachedNetworkImage(
+                                key: _imageKey,
+                                imageUrl: ref.read(immichConfigProvider).originalUrl(currentImage),
+                                httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
+                                fit: BoxFit.contain,
+                                placeholder: (_, _) => CachedNetworkImage(
+                                  imageUrl: ref.read(immichConfigProvider).thumbnailUrl(currentImage, size: 'thumbnail'),
                                   httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
-                                  fit: BoxFit.contain,
-                                  placeholder: (_, _) => CachedNetworkImage(
-                                    imageUrl: ref.read(immichConfigProvider).thumbnailUrl(currentImage, size: 'preview'),
-                                    httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
-                                    fit: BoxFit.cover,
-                                    errorWidget: (_, _, _) => const Icon(
-                                      Icons.broken_image,
-                                      color: Colors.white38,
-                                      size: 32,
-                                    ),
-                                  ),
+                                  fit: BoxFit.cover,
                                   errorWidget: (_, _, _) => const Icon(
                                     Icons.broken_image,
                                     color: Colors.white38,
-                                    size: 64,
+                                    size: 32,
                                   ),
-                                )
-                              : LocalAssetTile(
-                                key: _imageKey,
-                                asset: currentImage,
-                                preview: false,
-                              ),
+                                ),
+                                errorWidget: (_, _, _) => const Icon(
+                                  Icons.broken_image,
+                                  color: Colors.white38,
+                                  size: 64,
+                                ),
+                              )
+                            : LocalAssetTile(
+                              key: _imageKey,
+                              asset: currentImage,
+                              preview: false,
                             ),
                           ),
                         ),
@@ -450,8 +446,7 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
                                   isTrashed: option == 1
                                       ? all.every((a) => a.isTrashed ?? false)
                                       : (currentImage.isTrashed ?? false),
-                                  deleteFromExternalSource: (assetsFound) =>
-                                      confirmExternalSourceDelete(context, assetsFound),
+                                  deleteFromExternalSource: (assetsFound) => confirmExternalSourceDelete(context, assetsFound),
                                 );
 
                                 ref.read(galleryBucketProvider.notifier).removeAssets(toDelete);
