@@ -148,17 +148,17 @@ class GalleryBucketNotifier extends Notifier<GalleryBucketState> {
   // The fetcher used by the current flat mode - kept so loadMore() can request the next page without knowing which mode is active.
   Future<List<ImageAsset>> Function(int page)? _flatFetcher;
   static const _kIndexPageSize = 500;
+
+  // caching members
   int _loadGen = 0; // invalidates in-flight index loads when a new load starts
   GalleryBucketState? _priorState;
+  static const _kMaxMemEntries = 3;
+  static const _kMaxAge = Duration(minutes: 5);
+  static const _kPublishEveryMs = 700;
+  final _memCache = <String, _CacheEntry>{};
+  late final String _mainKey = _cacheKey(SearchOptions(query: '', searchType: SearchType.context));
+  String? _activeKey;
 
-static const _kMaxMemEntries = 3;
-static const _kMaxAge = Duration(minutes: 5);
-static const _kPublishEveryMs = 700;
-
-final _memCache = LinkedHashMap<String, _CacheEntry>();
-late final String _mainKey =
-    _cacheKey(SearchOptions(query: '', searchType: SearchType.context));
-String? _activeKey;
   @override
   GalleryBucketState build() {
     Future.microtask(_initRemote);
@@ -513,6 +513,7 @@ String? _activeKey;
     }
     await _loadIndex(gen, opts, token, key, progressive: false);
   }
+
   ///  progressive: true  -> publish page 1 at once, then at most every 700 ms
   ///                        (first load, nothing cached)
   ///  progressive: false -> publish once at the end (silent refresh over a cache)
@@ -534,13 +535,13 @@ String? _activeKey;
 
       do {
         final (items, nextPage) = await _service.search(
-          searchOptions: opts, // must be newest-first (see earlier question 5)
+          searchOptions: opts, // must be newest-first
           page: page,
           size: _kIndexPageSize,
           cancelToken: token,
           withExif: false,
           withPeople: false,
-        );
+        ); 
         if (gen != _loadGen) return;
         loaded.addAll(await _applyLocalPaths(items));
         if (gen != _loadGen) return;

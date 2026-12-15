@@ -238,6 +238,27 @@ class ImmichService {
     return result; // e.g. {"2025-04": 120, "2025-03": 88, ...}
   }
 
+  Future<AssetDetails> getAssetDetails(String id, {CancelToken? cancelToken}) async {
+    final res = await _dio.get('/assets/$id', cancelToken: cancelToken);
+    final data = res.data as Map<String, dynamic>;
+    return AssetDetails(
+      exif: (data['exifInfo'] as Map<String, dynamic>?) ?? const {},
+      people: (data['people'])
+        ?.map<String>((e) => e['id'] as String)
+        ?.toSet() ?? {},
+      tags: (data['tags'])
+        ?.map<String>((e) => e['id'] as String)
+        ?.toSet() ?? {},
+      // people: {
+      //   for (final person in (data['people'] as List? ?? const []))
+      //     ImmichPerson.fromJson(person),
+      // },
+      // tags: {
+      //   for (final tag in (data['tags'] as List? ?? const []))
+      //     ImmichTag.fromJson(tag),
+      // },
+    );
+  }
   // tried using timeline/bucket endpoint but it doesnt return information that i want
   // Future<List<ImmichAsset>> fetchBucketAssets(String timeBucket, {SearchOptions? initOptions, CancelToken? cancelToken, F}) async {
   //   final response = await _dio.get('/timeline/bucket', queryParameters: {

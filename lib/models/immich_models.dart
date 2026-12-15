@@ -36,7 +36,7 @@ class ImageAsset {
   final String originalFileName;
   final DateTime fileCreatedAt;
   final String? mimeType;
-  final Map exifInfo;
+  final Map<String, dynamic> exifInfo;
   final String? localPath;
   final bool isFavorite;
   final Set<ImageSource> imageSources;
@@ -72,7 +72,7 @@ class ImageAsset {
       originalFileName: json['originalFileName'] as String? ?? '',
       fileCreatedAt: DateTime.tryParse(json['fileCreatedAt'] as String? ?? '') ?? DateTime.now(),
       mimeType: json['originalMimeType'] as String?,
-      exifInfo: (json['exifInfo'] as Map?) ?? const {},
+      exifInfo: (json['exifInfo'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{},
       isFavorite: json['isFavorite'] ?? false,
       deviceId: json['deviceId'] as String?,
       isTrashed: json['isTrashed'] as bool?,
@@ -96,7 +96,7 @@ class ImageAsset {
     String? originalFileName,
     DateTime? fileCreatedAt,
     String? mimeType,
-    Map? exifInfo,
+    Map<String, dynamic>? exifInfo,
     String? localPath,
     bool? isFavorite,
     Set<ImageSource>? imageSources,
@@ -358,5 +358,20 @@ class ImmichTag {
     for (final child in children) {
       yield* child.flatten();
     }
+  }
+}
+
+class AssetDetails {
+  final Map<String, dynamic> exif;
+  final Set<String> people;
+  final Set<String> tags;
+  const AssetDetails({required this.exif, required this.people, required this.tags});
+
+  factory AssetDetails.fromAsset(ImageAsset a) {
+    return AssetDetails(
+      exif: a.exifInfo, 
+      people: a.people, 
+      tags: a.tags,
+    );
   }
 }

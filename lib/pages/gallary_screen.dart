@@ -91,8 +91,7 @@ class GalleryScreenState extends ConsumerState<GalleryScreen> {
               Text(s.error!, style: const TextStyle(color: Colors.white54)),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () =>
-                    ref.read(galleryBucketProvider.notifier).refresh(),
+                onPressed: () => ref.read(galleryBucketProvider.notifier).refresh(),
                 child: const Text('Retry'),
               ),
             ],

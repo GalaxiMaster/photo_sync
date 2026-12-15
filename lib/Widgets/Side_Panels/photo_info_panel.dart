@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:collection/collection.dart';
+import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/Widgets/add_tag_dialogue.dart';
@@ -29,6 +30,18 @@ final _placeNameProvider = FutureProvider.family<String?, (double, double)>((
 ) async {
   final (lat, lng) = coords;
   return getPlaceName(lat, lng);
+});
+
+final assetDetailsProvider = FutureProvider.autoDispose.family<AssetDetails, String>((ref, id) {
+  // Keep for 5 minutes - find better way of doing this? or just accept the memory?
+  final link = ref.keepAlive();
+  final timer = Timer(const Duration(minutes: 5), link.close);
+  final token = CancelToken();
+  ref.onDispose(() {
+    timer.cancel();
+    token.cancel();
+  });
+  return ref.watch(immichServiceProvider).getAssetDetails(id, cancelToken: token);
 });
 
 const _referencePanelColor = Color(0xFF1A1A1A);
@@ -253,12 +266,16 @@ class _InfoView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final exif = asset.exifInfo;
-    final mp =
-        ((exif['exifImageWidth'] ?? 0) *
-                (exif['exifImageHeight'] ?? 0) /
-                pow(1000, 2))
-            .toStringAsFixed(1);
+    // Local-only files don't have a server id
+    final AsyncValue<AssetDetails> assetDetails = asset.imageSources.contains(ImageSource.immich)
+      ? ref.watch(assetDetailsProvider(asset.id))
+      : AsyncData(AssetDetails.fromAsset(asset));
+
+    final exif = assetDetails.value?.exif ?? {};
+    final mp = ((exif['exifImageWidth'] ?? 0) *
+        (exif['exifImageHeight'] ?? 0) /
+        pow(1000, 2))
+    .toStringAsFixed(1);
     final sizeMiB = ((exif['fileSizeInByte'] ?? 0) / pow(1024, 2))
         .toStringAsFixed(2);
     final placeName = ref.watch(
@@ -290,120 +307,119 @@ class _InfoView extends ConsumerWidget {
                         onPressed: () => functions.addFace?.call(),
                         icon: Icon(Icons.add),
                       ),
-                      if (asset.people.isNotEmpty)
+                      if (assetDetails.value?.people.isNotEmpty ?? false)
                         IconButton(
                           onPressed: () => onEditPeople(),
                           icon: Icon(Icons.edit),
                         ),
                     ],
                   ),
-                  if (asset.people.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: SizedBox(
-                        height: 90,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: asset.people.length,
-                          separatorBuilder: (context, index) =>
-                              const SizedBox(width: 8),
-                          itemBuilder: (context, index) {
-                            final String personId = asset.people.elementAt(
-                              index,
-                            );
-                            final personAsync = ref.watch(
-                              personByIdProvider(personId),
-                            );
-                            return personAsync.when(
-                              data: (person) {
-                                if (person == null) {
-                                  return const SizedBox.shrink();
-                                }
-                                return GestureDetector(
-                                  onTap: () {
-                                    ref
-                                        .read(selectedPersonProvider.notifier)
-                                        .select(person);
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (context) => Scaffold(
-                                          appBar: AppBar(
-                                            title: Text(person.name),
+                  assetDetails.maybeWhen(
+                    data: (data) {
+                      if (data.people.isNotEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: SizedBox(
+                            height: 90,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: data.people.length,
+                              separatorBuilder: (context, index) => const SizedBox(width: 8),
+                              itemBuilder: (context, index) {
+                                final String personId = data.people.elementAt(index);
+                                final personAsync = ref.watch(personByIdProvider(personId));
+
+                                return personAsync.when(
+                                  data: (person) {
+                                    if (person == null) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return GestureDetector(
+                                      onTap: () async { // todo potentially clean this up - it looks fragile
+                                        ref.read(selectedPersonProvider.notifier).select(person);
+                                        ref.read(galleryBucketProvider.notifier).loadCloud(personId: person.id);
+                                        await Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (context) => Scaffold(
+                                              appBar: AppBar(
+                                                title: Text(person.name),
+                                              ),
+                                              body: PersonPage(),
+                                            ),
                                           ),
-                                          body: PersonPage(),
+                                        );
+                                        ref.read(galleryBucketProvider.notifier).loadCloud();
+                                      },
+                                      child: MouseRegion(
+                                        onHover: (_) {
+                                          final face = assetFaces.value
+                                            ?.firstWhereOrNull(
+                                              (f) => f.personId == person.id,
+                                            );
+                                          if (face == null) return;
+                                          functions.onFaceHover?.call(face);
+                                        },
+                                        onExit: (event) => functions.onFaceHover?.call(null),
+                                        cursor: SystemMouseCursors.click,
+                                        child: Column(
+                                          children: [
+                                            Container(
+                                              width: 70,
+                                              height: 70,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: Theme.of(context)
+                                                  .colorScheme
+                                                  .surfaceContainerHighest,
+                                              ),
+                                              child: ClipOval(
+                                                child: CachedNetworkImage(
+                                                  imageUrl: person.thumbnailUrl(
+                                                    ref.read(immichConfigProvider).baseUrl,
+                                                  ),
+                                                  httpHeaders: {
+                                                    'x-api-key': ref.read(immichConfigProvider).apiKey,
+                                                  },
+                                                  fit: BoxFit.contain,
+                                                  placeholder: (context, url) => const Padding(
+                                                    padding: EdgeInsets.all(
+                                                      16.0,
+                                                    ),
+                                                    child: CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                                  ),
+                                                  errorWidget: (context, url, error) => Center(
+                                                    child: Icon(
+                                                      Icons.error_outline,
+                                                      color: Theme.of(
+                                                        context,
+                                                      ).colorScheme.error,
+                                                      size: 24,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            Text(person.name),
+                                          ],
                                         ),
                                       ),
                                     );
                                   },
-                                  child: MouseRegion(
-                                    onHover: (_) {
-                                      final face = assetFaces.value
-                                          ?.firstWhereOrNull(
-                                            (f) => f.personId == person.id,
-                                          );
-                                      if (face == null) return;
-                                      functions.onFaceHover?.call(face);
-                                    },
-                                    onExit: (event) =>
-                                        functions.onFaceHover?.call(null),
-                                    cursor: SystemMouseCursors.click,
-                                    child: Column(
-                                      children: [
-                                        Container(
-                                          width: 70,
-                                          height: 70,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .surfaceContainerHighest,
-                                          ),
-                                          child: ClipOval(
-                                            child: CachedNetworkImage(
-                                              imageUrl: person.thumbnailUrl(
-                                                ref.read(immichConfigProvider).baseUrl,
-                                              ),
-                                              httpHeaders: {
-                                                'x-api-key': ref.read(immichConfigProvider).apiKey,
-                                              },
-                                              fit: BoxFit.contain,
-                                              placeholder: (context, url) =>
-                                                  const Padding(
-                                                    padding: EdgeInsets.all(
-                                                      16.0,
-                                                    ),
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                          strokeWidth: 2,
-                                                        ),
-                                                  ),
-                                              errorWidget:
-                                                  (context, url, error) =>
-                                                      Center(
-                                                        child: Icon(
-                                                          Icons.error_outline,
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).colorScheme.error,
-                                                          size: 24,
-                                                        ),
-                                                      ),
-                                            ),
-                                          ),
-                                        ),
-                                        Text(person.name),
-                                      ],
-                                    ),
-                                  ),
+                                  error: (error, stack) => Text(error.toString()), // temp?
+                                  loading: () => const SizedBox.shrink(),
                                 );
                               },
-                              error: (error, stack) => const SizedBox.shrink(),
-                              loading: () => const SizedBox.shrink(),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
+                            ),
+                          ),
+                        );
+                      } else {
+                        return SizedBox.shrink();
+                      }
+                    },
+                    orElse: () => SizedBox.shrink()
+                  ),
                   Text('Details'),
                   _infoBox(
                     leadingIcon: Icons.calendar_month_outlined,
@@ -488,12 +504,26 @@ class _InfoView extends ConsumerWidget {
                       ...tagList.maybeWhen(
                         data: (_) {
                           final flat = ref.read(tagStoreProvider.notifier).flat;
-                          return asset.tags.map(
-                            (tag) => Chip(
-                              label: Text(
-                                flat.firstWhere((t) => t.id == tag).name,
+                          return assetDetails.when(
+                            data: (asset) {
+                              return asset.tags.map(
+                                (tag) => Chip(
+                                  label: Text(
+                                    flat.firstWhere((t) => t.id == tag).name,
+                                  ),
+                                ),
+                              );
+                            },
+                            error: (error, trace) => [Icon(Icons.error_outline)],
+                            loading: () => [
+                              Chip(
+                                label: const SizedBox(width: 56),
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                                side: BorderSide.none,
+                                visualDensity: VisualDensity.compact,
                               ),
-                            ),
+                            ],
                           );
                         },
                         orElse: () => [],
@@ -509,19 +539,20 @@ class _InfoView extends ConsumerWidget {
                               final allTags = ref
                                   .read(tagStoreProvider.notifier)
                                   .flat;
-                              if (allTags.isEmpty)
+                              if (allTags.isEmpty) {
                                 return; // todo visible error messages one day
-
+                              }
                               final Set<String> tagIds = tagList
                                   .map<String>(
                                     (tag) => allTags
-                                        .firstWhere((t) => t.value == tag)
-                                        .id,
+                                      .firstWhere((t) => t.value == tag)
+                                      .id,
                                   )
                                   .toSet();
                               await ref
-                                  .read(galleryBucketProvider.notifier)
-                                  .addAssetTags({asset.id}, tagIds);
+                                .read(galleryBucketProvider.notifier)
+                                .addAssetTags({asset.id}, tagIds);
+                              
                             }
                           },
                           borderRadius: BorderRadius.circular(10),
