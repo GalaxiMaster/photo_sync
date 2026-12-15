@@ -17,6 +17,7 @@ import 'package:photo_sync/services/annotations_service.dart';
 import 'package:photo_sync/services/crop_service.dart';
 import 'package:photo_sync/services/sync.dart';
 import 'package:uuid/uuid.dart';
+import 'package:pasteboard/pasteboard.dart';
 
 // todo move providers out to their own file probably
 final boardItemsProvider = StreamProvider.autoDispose<Map<String, RefItem>>((ref) =>
@@ -100,6 +101,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
   Duration _lastDownT = Duration.zero;
   Offset _lastDownPx = Offset.zero;
   String? _lastDownNode;
+
+  Offset? _hover; // mouse position on the canvas, used as the paste target
 
   List<BoardNode> get _selected => [for (final n in _nodes) if (_sel.contains(n.id)) n];
 
@@ -946,6 +949,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     final picked = await Navigator.push<List<RefItem>>(
         context, MaterialPageRoute(builder: (_) => const PickItemsScreen()));
     if (picked == null || picked.isEmpty || !mounted) return;
+    await _placeItems(picked, _toBoard(Offset(_canvas.width / 2, _canvas.height / 2)));
+  }
+
+  Future<void> _placeItems(List<RefItem> picked, Offset center) async {
     final store = _store!;
 
     // size each node from the item's shape (thumbnail as a fallback)
@@ -995,10 +1002,73 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
             x: origin.dx + pos[i].dx, y: origin.dy + pos[i].dy,
             w: sizes[i].width, h: sizes[i].height, item: picked[i].id),
     ];
-    _nodes.addAll(added);
+    _nodes.addAll(added );
     _sel
       ..clear()
       ..addAll(added.map((n) => n.id));
+    _changed();
+  }
+
+  Future<void> _paste() async {
+    if (!_loaded || _draw || _editing != null) return;
+    final at = _toBoard(_hover ?? Offset(_canvas.width / 2, _canvas.height / 2));
+
+    final capture = ref.read(refCaptureServiceProvider);
+    Directory? tmp;
+
+    try {
+      if (!Platform.isAndroid) {
+        // files copied in Explorer / Finder
+        var ids = await capture.addImageFiles((await Pasteboard.files()).map(File.new));
+
+        // raw image data (screenshot, "Copy image" in a browser)
+        if (ids.isEmpty) {
+          final bytes = await Pasteboard.image;
+          if (bytes != null) {
+            tmp = await Directory.systemTemp.createTemp('paste');
+            final file = File('${tmp.path}/paste.png');
+            await file.writeAsBytes(await _toPng(bytes));
+            ids = await capture.addImageFiles([file]);
+          }
+        }
+
+        if (ids.isNotEmpty) {
+          final all = {for (final i in await _dao.watchLibrary().first) i.id: i};
+          if (!mounted) return;
+          await _placeItems([for (final id in ids) if (all[id] != null) all[id]!], at);
+          return;
+        }
+      }
+
+      final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
+      if (!mounted || text == null || text.trim().isEmpty) return;
+      _pasteText(text, at);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Paste failed: $e')));
+    } finally {
+      await tmp?.delete(recursive: true);
+    }
+  }
+
+  Future<Uint8List> _toPng(Uint8List bytes) async {
+    final im = await decodeImageFromList(bytes);
+    final data = await im.toByteData(format: ui.ImageByteFormat.png);
+    im.dispose();
+    return data!.buffer.asUint8List();
+  }
+
+  void _pasteText(String text, Offset at) {
+    _push();
+    final n = BoardNode(
+        id: _uuid.v4(), type: 'text', x: at.dx - 180, y: at.dy - 60, w: 360, h: 60);
+    n.setRuns([TextRun(text.replaceAll('\r\n', '\n'), n.baseSize)]);
+    _growToFit(n);
+    _nodes.add(n);
+    _sel
+      ..clear()
+      ..add(n.id);
     _changed();
   }
 
@@ -1069,48 +1139,52 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
       final visible = Rect.fromLTWH(_pan.dx, _pan.dy, _canvas.width / _z, _canvas.height / _z);
 
       return ClipRect(
-        child: Listener(
-          behavior: HitTestBehavior.opaque,
-          onPointerDown: _down,
-          onPointerMove: _move,
-          onPointerUp: _up,
-          onPointerCancel: _up,
-          onPointerSignal: (e) {
-            if (e is PointerScrollEvent && _editing == null) {
-              _zoomAt(e.localPosition, math.exp(-e.scrollDelta.dy / 400));
-            }
-          },
-          onPointerPanZoomStart: _pzStart,
-          onPointerPanZoomUpdate: _pzUpdate,
-          child: Stack(children: [
-            Positioned.fill(child: CustomPaint(painter: _GridPainter(_pan, _z))),
-            ...nodeWidgets,
-            if (ink != null)
+        child: MouseRegion(
+          onHover: (e) => _hover = e.localPosition,
+          onExit: (_) => _hover = null,
+          child: Listener(
+            behavior: HitTestBehavior.opaque,
+            onPointerDown: _down,
+            onPointerMove: _move,
+            onPointerUp: _up,
+            onPointerCancel: _up,
+            onPointerSignal: (e) {
+              if (e is PointerScrollEvent && _editing == null) {
+                _zoomAt(e.localPosition, math.exp(-e.scrollDelta.dy / 400));
+              }
+            },
+            onPointerPanZoomStart: _pzStart,
+            onPointerPanZoomUpdate: _pzUpdate,
+            child: Stack(children: [
+              Positioned.fill(child: CustomPaint(painter: _GridPainter(_pan, _z))),
+              ...nodeWidgets,
+              if (ink != null)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      painter: AnnotationPainter(
+                        map: FrameMap(visible, Offset.zero & _canvas), shapes: [ink]
+                      ),
+                    ),
+                  ),
+                ),
+              if (editNode != null) _editorOverlay(editNode),
               Positioned.fill(
                 child: IgnorePointer(
                   child: CustomPaint(
-                    painter: AnnotationPainter(
-                      map: FrameMap(visible, Offset.zero & _canvas), shapes: [ink]
+                    painter: _OverlayPainter(
+                      sel: [for (final n in sel) _screenRect(n)],
+                      handles: sel.length == 1 && _editing == null,
+                      marquee: (_mode == _Mode.marquee && _mqStart != null && _mqNow != null)
+                          ? Rect.fromPoints(_mqStart!, _mqNow!)
+                          : null,
+                      accent: accent,
                     ),
                   ),
                 ),
               ),
-            if (editNode != null) _editorOverlay(editNode),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: CustomPaint(
-                  painter: _OverlayPainter(
-                    sel: [for (final n in sel) _screenRect(n)],
-                    handles: sel.length == 1 && _editing == null,
-                    marquee: (_mode == _Mode.marquee && _mqStart != null && _mqNow != null)
-                        ? Rect.fromPoints(_mqStart!, _mqNow!)
-                        : null,
-                    accent: accent,
-                  ),
-                ),
-              ),
-            ),
-          ]),
+            ]),
+          ),
         ),
       );
     });
@@ -1344,6 +1418,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
         const SingleActivator(LogicalKeyboardKey.keyD, control: true): _duplicate,
         const SingleActivator(LogicalKeyboardKey.keyG, control: true): _group,
         const SingleActivator(LogicalKeyboardKey.enter): _editSelected,
+        const SingleActivator(LogicalKeyboardKey.keyV, control: true): _paste,
+        const SingleActivator(LogicalKeyboardKey.keyV, meta: true): _paste,
         const SingleActivator(LogicalKeyboardKey.escape): () {
           if (_draw) {
             _toggleDraw();
@@ -1390,6 +1466,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                   setState(() => _hand = !_hand);
                 case 'fit':
                   _fit();
+                case 'paste':
+                  _paste();
               }
             },
             itemBuilder: (_) => [
@@ -1401,6 +1479,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                   value: 'hand',
                   child: Text(_hand ? 'Drag selects (box)' : 'Drag pans (hand)')),
               const PopupMenuItem(value: 'fit', child: Text('Fit to content')),
+              const PopupMenuItem(value: 'paste', child: Text('Paste')),
             ],
           ),
         ],

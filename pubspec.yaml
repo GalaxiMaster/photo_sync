@@ -37,6 +37,7 @@ dependencies:
   cupertino_ui: ^1.1.7
   pool: any
   flutter_secure_storage: ^11.2.0
+  pasteboard: ^0.6.2
 
 
 dev_dependencies:

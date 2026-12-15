@@ -20,14 +20,15 @@ class CaptureService {
   };
   static bool isImagePath(String path) => imageExts.contains(p.extension(path).toLowerCase());
 
-  Future<int> addImageFiles(Iterable<File> files) async {
-    var added = 0;
+  Future<List<String>> addImageFiles(Iterable<File> files) async {
+    final added = <String>[];
     for (final f in files) {
       if (!isImagePath(f.path)) continue;
       final stored = await _blobs.ingestImage(f);
       final now = DateTime.now();
+      final id = _uuid.v4();
       await _dao.insertItem(RefItemsCompanion.insert(
-        id: _uuid.v4(),
+        id: id,
         kind: 'image',
         createdAt: now,
         updatedAt: now,
@@ -36,7 +37,7 @@ class CaptureService {
         width: Value(stored.width),
         height: Value(stored.height),
       ));
-      added++;
+      added.add(id);
     }
     return added;
   }

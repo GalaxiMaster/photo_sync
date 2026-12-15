@@ -53,7 +53,7 @@ class LibraryPage extends ConsumerWidget {
       onDragDone: (detail) async {
         final files = detail.files.map((f) => File(f.path));
         final n = await ref.read(refCaptureServiceProvider).addImageFiles(files);
-        if (n > 0) showSuccessSnackbar('Added $n photo${n == 1 ? '' : 's'}');
+        if (n.isNotEmpty) showSuccessSnackbar('Added $n photo${n.length == 1 ? '' : 's'}');
       },
       child: body,
     );

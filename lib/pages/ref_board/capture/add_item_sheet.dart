@@ -28,7 +28,7 @@ Future<void> showAddItemSheet(BuildContext context, WidgetRef ref) {
                 .where((f) => f.path != null)
                 .map((f) => File(f.path!));
             final n = await capture.addImageFiles(files);
-            if (n > 0) showSuccessSnackbar('Added $n photo${n == 1 ? '' : 's'}');
+            if (n.isNotEmpty) showSuccessSnackbar('Added $n photo${n.length == 1 ? '' : 's'}');
           },
         ),
         _SheetTile(
