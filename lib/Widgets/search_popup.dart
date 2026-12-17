@@ -361,22 +361,24 @@ class _SearchOptionsDialogState extends ConsumerState<SearchOptionsDialog> {
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        Wrap(
-          spacing: 4,
-          children: (widget.localSearch ? SearchType.values.where((t) => t.localSearchSafe) : SearchType.values).map((type) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Radio<SearchType>(
-                  value: type,
-                  groupValue: _searchType,
-                  onChanged: (v) => setState(() => _searchType = v!),
-                  activeColor: Colors.blue,
-                ),
-                Text(type.label, style: const TextStyle(color: Colors.white70)),
-              ],
-            );
-          }).toList(),
+        RadioGroup<SearchType>(
+          groupValue: _searchType,
+          onChanged: (value) => setState(() => _searchType = value!),
+          child: Wrap(
+            spacing: 4,
+            children: (widget.localSearch ? SearchType.values.where((t) => t.localSearchSafe) : SearchType.values).map((type) {
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Radio<SearchType>(
+                    value: type,
+                    activeColor: Colors.blue,
+                  ),
+                  Text(type.label, style: const TextStyle(color: Colors.white70)),
+                ],
+              );
+            }).toList(),
+          ),
         ),
         const SizedBox(height: 8),
         const Text(

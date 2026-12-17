@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_sync/Widgets/Side_Panels/photo_info_panel.dart';
+import 'package:photo_sync/Widgets/Side_Panels/sliding_panel_part.dart';
 import 'package:photo_sync/Widgets/delete_confirmation.dart';
 import 'package:photo_sync/Widgets/face_box_painter_overlay.dart';
 import 'package:photo_sync/Widgets/face_tagging.dart';
@@ -74,7 +75,7 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
       _index = updatedAssets.length - 1;
     }
   }
-
+  
   @override
   Widget build(BuildContext context) {
     final bucketState = ref.watch(galleryBucketProvider);
@@ -286,202 +287,208 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
                       child: FaceHoverOverlay(
                         imageKey: _imageKey,
                         normalizedBox: _hoveredFace!.toNormalizedRect(),
+                        imageSize: Size(
+                          _hoveredFace!.imageWidth.toDouble(),
+                          _hoveredFace!.imageHeight.toDouble(),
+                        ),
                       ),
                     ),
                   Positioned(
                     top: 0,
                     right: 0,
                     left: 0,
-                    child: SizedBox(
-                      height: 55,
-                      child: Row(
-                        children: [
-                          const SizedBox(width: 5),
-                          if (_tagging)
+                    child: SafeArea(
+                      child: SizedBox(
+                        height: 55,
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 5),
+                            if (_tagging)
+                              IconButton(
+                                onPressed: () => setState(() => _tagging = false),
+                                mouseCursor: SystemMouseCursors.click,
+                                iconSize: iconSize,
+                                icon: const Icon(Icons.close, color: Colors.white),
+                              )
+                            else
+                              IconButton(
+                                onPressed: () => Navigator.pop(context),
+                                mouseCursor: SystemMouseCursors.click,
+                                iconSize: iconSize,
+                                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                              ),
+                            const Spacer(),
                             IconButton(
-                              onPressed: () => setState(() => _tagging = false),
+                              onPressed: () {},
                               mouseCursor: SystemMouseCursors.click,
                               iconSize: iconSize,
-                              icon: const Icon(Icons.close, color: Colors.white),
-                            )
-                          else
-                            IconButton(
-                              onPressed: () => Navigator.pop(context),
-                              mouseCursor: SystemMouseCursors.click,
-                              iconSize: iconSize,
-                              icon: const Icon(Icons.arrow_back, color: Colors.white),
+                              icon: const Icon(Icons.share, color: Colors.white),
                             ),
-                          const Spacer(),
-                          IconButton(
-                            onPressed: () {},
-                            mouseCursor: SystemMouseCursors.click,
-                            iconSize: iconSize,
-                            icon: const Icon(Icons.share, color: Colors.white),
-                          ),
-                          IconButton(
-                            onPressed: () => setState(() => _showInfo = !_showInfo),
-                            mouseCursor: SystemMouseCursors.click,
-                            iconSize: iconSize,
-                            icon: const Icon(Icons.info_outline, color: Colors.white),
-                          ),
-                          IconButton(
-                            onPressed: () {
-                              if (currentImage.localPath == null) {
-                                showErrorSnackbar('No local path available for this asset');
-                                return;
-                              }
-                              openWithDialog(currentImage.localPath!);
-                            },
-                            mouseCursor: SystemMouseCursors.click,
-                            iconSize: iconSize,
-                            icon: const Icon(Icons.tune, color: Colors.white),
-                          ),
-
-                          if (currentImage.isTrashed ?? false)
                             IconButton(
-                              onPressed: () async {
-                                final result = await ref.read(galleryBucketProvider.notifier).restoreFromTrash(currentImage);
-                                if (result) {
-                                  showSuccessSnackbar('Asset restored successfully');
-                                } else {
-                                  showErrorSnackbar('Failed to restore asset');
-                                }
-                              },
+                              onPressed: () => setState(() => _showInfo = !_showInfo),
                               mouseCursor: SystemMouseCursors.click,
                               iconSize: iconSize,
-                              icon: const Icon(Icons.restore, color: Colors.white),
+                              icon: const Icon(Icons.info_outline, color: Colors.white),
                             ),
-
-                          if (currentImage.imageSources.contains(ImageSource.immich))
                             IconButton(
                               onPressed: () {
-                                ref.read(galleryBucketProvider.notifier).toggleFavorite(currentImage);
-                              },
-                              mouseCursor: SystemMouseCursors.click,
-                              iconSize: iconSize,
-                              icon: Icon(
-                                currentImage.isFavorite
-                                  ? Icons.favorite
-                                  : Icons.favorite_border,
-                                color: Colors.white,
-                              ),
-                            ),
-
-                          if (!currentImage.imageSources.contains(ImageSource.immich))
-                            IconButton(
-                              key: uploadKey,
-                              onPressed: () async {
-                                final uploadController = ProgressController(
-                                  onComplete: () => Navigator.pop(context),
-                                );
-                                showProgressPopup(
-                                  context: context,
-                                  anchorKey: uploadKey,
-                                  controller: uploadController,
-                                  downloadMode: false,
-                                );
-                                await ref.read(galleryBucketProvider.notifier).uploadToImmich(
-                                  currentImage,
-                                  popupController: uploadController,
-                                );
-                                uploadController.complete();
-                                uploadController.dispose();
-                              },
-                              mouseCursor: SystemMouseCursors.click,
-                              iconSize: iconSize,
-                              icon: const Icon(Icons.upload_sharp, color: Colors.white),
-                            ),
-
-                          IconButton(
-                            key: deleteKey,
-                            onPressed: () async {
-                              final int? option = await DeletePopups.deleteStack(
-                                stackSize: all.length,
-                                context: context,
-                                anchorKey: deleteKey,
-                                sources: currentImage.imageSources,
-                                isTrashed: all.every((a) => a.isTrashed ?? false),
-                              );
-
-                              if ((option ?? 0) <= 0) return;
-
-                              try {
-                                final toDelete = option == 1
-                                    ? all.toSet() // full stack
-                                    : {currentImage}; // single asset
-
-                                await ref.read(galleryBucketProvider.notifier).deleteAssets(
-                                  toDelete,
-                                  isTrashed: option == 1
-                                      ? all.every((a) => a.isTrashed ?? false)
-                                      : (currentImage.isTrashed ?? false),
-                                  deleteFromExternalSource: (assetsFound) => confirmExternalSourceDelete(context, assetsFound),
-                                );
-
-                                ref.read(galleryBucketProvider.notifier).removeAssets(toDelete);
-
-                                if (!context.mounted || !mounted) return;
-
-                                final updatedAssets = _flatAssets(ref.read(galleryBucketProvider));
-
-                                if (updatedAssets.isEmpty) {
-                                  Navigator.pop(context);
+                                if (currentImage.localPath == null) {
+                                  showErrorSnackbar('No local path available for this asset');
                                   return;
                                 }
-
-                                setState(() => _onAfterDelete(updatedAssets));
-                                showSuccessSnackbar('Successfully sent selected asset(s) to the trash');
-                              } catch (e, st) {
-                                debugPrint('Delete error: $e\n$st');
-                                if (mounted) showErrorSnackbar('Delete failed: $e');
-                              }
-                            },
-                            mouseCursor: SystemMouseCursors.click,
-                            iconSize: iconSize,
-                            icon: const Icon(Icons.delete_outline, color: Colors.white),
-                          ),
-
-                          IconButton(
-                            key: downloadKey,
-                            onPressed: () async {
-                              final options = [
-                                if (currentImage.imageSources.contains(ImageSource.immich) && currentImage.localPath == null)
-                                const PopupMenuItem(
-                                  value: 'download',
-                                  child: Text('Download Photo'),
+                                openWithDialog(currentImage.localPath!);
+                              },
+                              mouseCursor: SystemMouseCursors.click,
+                              iconSize: iconSize,
+                              icon: const Icon(Icons.tune, color: Colors.white),
+                            ),
+                      
+                            if (currentImage.isTrashed ?? false)
+                              IconButton(
+                                onPressed: () async {
+                                  final result = await ref.read(galleryBucketProvider.notifier).restoreFromTrash(currentImage);
+                                  if (result) {
+                                    showSuccessSnackbar('Asset restored successfully');
+                                  } else {
+                                    showErrorSnackbar('Failed to restore asset');
+                                  }
+                                },
+                                mouseCursor: SystemMouseCursors.click,
+                                iconSize: iconSize,
+                                icon: const Icon(Icons.restore, color: Colors.white),
+                              ),
+                      
+                            if (currentImage.imageSources.contains(ImageSource.immich))
+                              IconButton(
+                                onPressed: () {
+                                  ref.read(galleryBucketProvider.notifier).toggleFavorite(currentImage);
+                                },
+                                mouseCursor: SystemMouseCursors.click,
+                                iconSize: iconSize,
+                                icon: Icon(
+                                  currentImage.isFavorite
+                                    ? Icons.favorite
+                                    : Icons.favorite_border,
+                                  color: Colors.white,
                                 ),
-                              ];
-                              if (options.isEmpty) {
-                                showErrorSnackbar('No available options');
-                                return;
-                              }
-                              final selected = await showMenu(
-                                context: context,
-                                position: const RelativeRect.fromLTRB(100, 50, 0, 0),
-                                items: options,
-                              );
-                              if (selected == 'download') {
-                                final downloadController = ProgressController(
-                                  onComplete: () => Navigator.pop(context),
-                                );
-                                if (!context.mounted) return;
-                                showProgressPopup(
+                              ),
+                      
+                            if (!currentImage.imageSources.contains(ImageSource.immich))
+                              IconButton(
+                                key: uploadKey,
+                                onPressed: () async {
+                                  final uploadController = ProgressController(
+                                    onComplete: () => Navigator.pop(context),
+                                  );
+                                  showProgressPopup(
+                                    context: context,
+                                    anchorKey: uploadKey,
+                                    controller: uploadController,
+                                    downloadMode: false,
+                                  );
+                                  await ref.read(galleryBucketProvider.notifier).uploadToImmich(
+                                    currentImage,
+                                    popupController: uploadController,
+                                  );
+                                  uploadController.complete();
+                                  uploadController.dispose();
+                                },
+                                mouseCursor: SystemMouseCursors.click,
+                                iconSize: iconSize,
+                                icon: const Icon(Icons.upload_sharp, color: Colors.white),
+                              ),
+                      
+                            IconButton(
+                              key: deleteKey,
+                              onPressed: () async {
+                                final int? option = await DeletePopups.deleteStack(
+                                  stackSize: all.length,
                                   context: context,
-                                  anchorKey: downloadKey,
-                                  controller: downloadController,
-                                  downloadMode: true,
+                                  anchorKey: deleteKey,
+                                  sources: currentImage.imageSources,
+                                  isTrashed: all.every((a) => a.isTrashed ?? false),
                                 );
-                                await ref.read(galleryBucketProvider.notifier).downloadAsset(currentImage, downloadController);
-
-                                downloadController.complete();
-                                downloadController.dispose();
-                              }
-                            },
-                            mouseCursor: SystemMouseCursors.click,
-                            iconSize: iconSize,
-                            icon: const Icon(Icons.more_vert, color: Colors.white),
-                          ),
-                        ],
+                      
+                                if ((option ?? 0) <= 0) return;
+                      
+                                try {
+                                  final toDelete = option == 1
+                                      ? all.toSet() // full stack
+                                      : {currentImage}; // single asset
+                      
+                                  await ref.read(galleryBucketProvider.notifier).deleteAssets(
+                                    toDelete,
+                                    isTrashed: option == 1
+                                        ? all.every((a) => a.isTrashed ?? false)
+                                        : (currentImage.isTrashed ?? false),
+                                    deleteFromExternalSource: (assetsFound) => confirmExternalSourceDelete(context, assetsFound),
+                                  );
+                      
+                                  ref.read(galleryBucketProvider.notifier).removeAssets(toDelete);
+                      
+                                  if (!context.mounted || !mounted) return;
+                      
+                                  final updatedAssets = _flatAssets(ref.read(galleryBucketProvider));
+                      
+                                  if (updatedAssets.isEmpty) {
+                                    Navigator.pop(context);
+                                    return;
+                                  }
+                      
+                                  setState(() => _onAfterDelete(updatedAssets));
+                                  showSuccessSnackbar('Successfully sent selected asset(s) to the trash');
+                                } catch (e, st) {
+                                  debugPrint('Delete error: $e\n$st');
+                                  if (mounted) showErrorSnackbar('Delete failed: $e');
+                                }
+                              },
+                              mouseCursor: SystemMouseCursors.click,
+                              iconSize: iconSize,
+                              icon: const Icon(Icons.delete_outline, color: Colors.white),
+                            ),
+                      
+                            IconButton(
+                              key: downloadKey,
+                              onPressed: () async {
+                                final options = [
+                                  if (currentImage.imageSources.contains(ImageSource.immich) && currentImage.localPath == null)
+                                  const PopupMenuItem(
+                                    value: 'download',
+                                    child: Text('Download Photo'),
+                                  ),
+                                ];
+                                if (options.isEmpty) {
+                                  showErrorSnackbar('No available options');
+                                  return;
+                                }
+                                final selected = await showMenu(
+                                  context: context,
+                                  position: const RelativeRect.fromLTRB(100, 50, 0, 0),
+                                  items: options,
+                                );
+                                if (selected == 'download') {
+                                  final downloadController = ProgressController(
+                                    onComplete: () => Navigator.pop(context),
+                                  );
+                                  if (!context.mounted) return;
+                                  showProgressPopup(
+                                    context: context,
+                                    anchorKey: downloadKey,
+                                    controller: downloadController,
+                                    downloadMode: true,
+                                  );
+                                  await ref.read(galleryBucketProvider.notifier).downloadAsset(currentImage, downloadController);
+                      
+                                  downloadController.complete();
+                                  downloadController.dispose();
+                                }
+                              },
+                              mouseCursor: SystemMouseCursors.click,
+                              iconSize: iconSize,
+                              icon: const Icon(Icons.more_vert, color: Colors.white),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -489,12 +496,12 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
               ),
             ),
 
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeInOut,
-              width: _showInfo ? 400 : 0.0,
-              clipBehavior: Clip.hardEdge,
-              decoration: const BoxDecoration(),
+            SlidingPanel(
+              // duration: const Duration(milliseconds: 250),
+              // curve: Curves.easeInOut,
+              open: _showInfo,
+              // clipBehavior: Clip.hardEdge,
+              // decoration: const BoxDecoration(),
               child: InfoPanel(
                 asset: currentImage,
                 functions:(

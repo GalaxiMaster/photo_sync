@@ -192,7 +192,7 @@ class _InfoPanelState extends ConsumerState<InfoPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final referenceItem = widget.referenceItem;
+    final referenceItem = widget.referenceItem; // build refence view if reference item is found
     if (referenceItem != null) {
       return LayoutBuilder(
         builder: (context, constraints) => SizedBox(
@@ -212,8 +212,7 @@ class _InfoPanelState extends ConsumerState<InfoPanel> {
       );
     }
 
-    final asset =
-      ref.watch(
+    final asset = ref.watch(
         galleryBucketProvider.select(
           (state) => state.assets.firstWhereOrNull((a) => a.id == widget.asset!.id),
         ),
@@ -224,26 +223,28 @@ class _InfoPanelState extends ConsumerState<InfoPanel> {
       color: const Color.fromRGBO(19, 19, 20, 1),
       padding: const EdgeInsets.all(8),
       width: 400,
-      child: PageView(
-        controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
-        children: [
-          _InfoView(
-            asset: asset,
-            functions: widget.functions!,
-            onEditPeople: () => _goTo(1),
-          ),
-          EditPeoplePanel(
-            asset: asset,
-            onBack: () => _goTo(0),
-            onEditPerson: (faceId) => _goToPersonList(faceId),
-          ),
-          PeopleListPanel(
-            asset: asset,
-            face: _selectedFaceId,
-            onBack: () => _goTo(1),
-          ),
-        ],
+      child: SafeArea(
+        child: PageView(
+          controller: _pageController,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            _InfoView(
+              asset: asset,
+              functions: widget.functions!,
+              onEditPeople: () => _goTo(1),
+            ),
+            EditPeoplePanel(
+              asset: asset,
+              onBack: () => _goTo(0),
+              onEditPerson: (faceId) => _goToPersonList(faceId),
+            ),
+            PeopleListPanel(
+              asset: asset,
+              face: _selectedFaceId,
+              onBack: () => _goTo(1),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -678,6 +679,7 @@ class PeopleListPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final peopleAsync = ref.watch(peopleStoreProvider);
+    
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -702,13 +704,12 @@ class PeopleListPanel extends ConsumerWidget {
                   return GestureDetector(
                     onTap: () {
                       if (face == null) return;
-                      ref
-                          .read(galleryBucketProvider.notifier)
-                          .reAssignFace(
-                            assetId: asset.id,
-                            face: face!,
-                            newPersonId: person.id,
-                          );
+                      ref.read(galleryBucketProvider.notifier)
+                        .reAssignFace(
+                          assetId: asset.id,
+                          face: face!,
+                          newPersonId: person.id,
+                        );
                       onBack();
                     },
                     child: Column(
@@ -793,6 +794,9 @@ class EditPeoplePanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final assetFaces = ref.watch(assetFacesProvider(asset.id));
+    final AsyncValue<AssetDetails> assetDetails = asset.imageSources.contains(ImageSource.immich)
+      ? ref.watch(assetDetailsProvider(asset.id))
+      : AsyncData(AssetDetails.fromAsset(asset));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -805,62 +809,64 @@ class EditPeoplePanel extends ConsumerWidget {
           ],
         ),
         Expanded(
-          child: ListView.builder(
-            itemCount: asset.people.length,
-            itemBuilder: (context, i) {
-              final personAsync = ref.watch(
-                personByIdProvider(asset.people.elementAt(i)),
-              );
-              return personAsync.when(
-                data: (person) {
-                  if (person == null) return const SizedBox.shrink();
-                  return ListTile(
-                    leading: CircleAvatar(
-                      backgroundImage: CachedNetworkImageProvider(
-                        person.thumbnailUrl(ref.read(immichConfigProvider).baseUrl),
-                        headers: {'x-api-key': ref.read(immichConfigProvider).apiKey},
+          child: assetDetails.when(
+            data: (data) => ListView.builder(
+              itemCount: data.people.length,
+              itemBuilder: (context, i) {
+                final personAsync = ref.watch(
+                  personByIdProvider(data.people.elementAt(i)),
+                );
+                return personAsync.when(
+                  data: (person) {
+                    if (person == null) return const SizedBox.shrink();
+                    return ListTile(
+                      leading: CircleAvatar(
+                        backgroundImage: CachedNetworkImageProvider(
+                          person.thumbnailUrl(ref.read(immichConfigProvider).baseUrl),
+                          headers: {'x-api-key': ref.read(immichConfigProvider).apiKey},
+                        ),
                       ),
-                    ),
-                    title: Text(
-                      person.name,
-                      style: TextStyle(fontSize: 18, color: Colors.white),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit),
-                          onPressed: () {
-                            final face = assetFaces.value?.firstWhereOrNull(
-                              (f) => f.personId == person.id,
-                            );
-                            if (face != null) onEditPerson(face);
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(
-                            Icons.delete,
-                            color: Colors.redAccent,
+                      title: Text(
+                        person.name,
+                        style: TextStyle(fontSize: 18, color: Colors.white),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit),
+                            onPressed: () {
+                              final face = assetFaces.value?.firstWhereOrNull(
+                                (f) => f.personId == person.id,
+                              );
+                              if (face != null) onEditPerson(face);
+                            },
                           ),
-                          onPressed: () {
-                            final face = assetFaces.value?.firstWhereOrNull(
-                              (f) => f.personId == person.id,
-                            );
-                            if (face != null) {
-                              ref
-                                  .read(galleryBucketProvider.notifier)
-                                  .removeFace(assetId: asset.id, face: face);
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                error: (error, stack) => const SizedBox.shrink(),
-                loading: () => const SizedBox.shrink(),
-              );
-            },
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete,
+                              color: Colors.redAccent,
+                            ),
+                            onPressed: () {
+                              final face = assetFaces.value?.firstWhereOrNull(
+                                (f) => f.personId == person.id,
+                              );
+                              if (face != null) {
+                                ref.read(galleryBucketProvider.notifier).removeFace(assetId: asset.id, face: face);
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                  error: (error, stack) => const SizedBox.shrink(),
+                  loading: () => const SizedBox.shrink(),
+                );
+              },
+            ),
+            error: (_, _) => Icon(Icons.error_outline),
+            loading: () => CircularProgressIndicator()
           ),
         ),
       ],

@@ -265,7 +265,7 @@ class AssetFace {
   factory AssetFace.fromJson(Map<String, dynamic> json) {
     return AssetFace(
       id: json['id'],
-      personId: json['person']['id'],
+      personId: json['person']?['id'],
       boundingBoxX1: json['boundingBoxX1'],
       boundingBoxY1: json['boundingBoxY1'],
       boundingBoxX2: json['boundingBoxX2'],

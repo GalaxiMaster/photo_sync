@@ -3,44 +3,59 @@ import 'package:material_ui/material_ui.dart';
 class FaceHoverOverlay extends StatefulWidget {
   final GlobalKey imageKey;
   final Rect normalizedBox; // x, y, w, h all 0–1
+  final Size imageSize;
 
-  const FaceHoverOverlay({super.key, required this.imageKey, required this.normalizedBox});
+  const FaceHoverOverlay({
+    super.key,
+    required this.imageKey,
+    required this.normalizedBox,
+    required this.imageSize,
+  });
 
   @override
   State<FaceHoverOverlay> createState() => _FaceHoverOverlayState();
 }
 
 class _FaceHoverOverlayState extends State<FaceHoverOverlay> {
-  Rect? _imageRect;
+  Rect? _faceRect;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final overlayRB = context.findRenderObject() as RenderBox?;
-      final imageRB   = widget.imageKey.currentContext?.findRenderObject() as RenderBox?;
-      if (overlayRB == null || imageRB == null) return;
-      final origin = overlayRB.globalToLocal(imageRB.localToGlobal(Offset.zero));
-      setState(() => _imageRect = origin & imageRB.size);
-    });
+  void _measure() {
+    if (!mounted) return;
+    final overlay = context.findRenderObject() as RenderBox?;
+    final viewer = widget.imageKey.currentContext?.findRenderObject() as RenderBox?;
+    if (overlay == null || viewer == null || !viewer.hasSize) return;
+
+    // Where BoxFit.contain puts the photo inside the viewer
+    final photo = Alignment.center.inscribe(
+      applyBoxFit(BoxFit.contain, widget.imageSize, viewer.size).destination,
+      Offset.zero & viewer.size,
+    );
+
+    // accounts for zoom and pan
+    Offset toOverlay(double x, double y) => overlay.globalToLocal(
+      viewer.localToGlobal(
+        Offset(photo.left + x * photo.width, photo.top + y * photo.height),
+      ),
+    );
+
+    final box = widget.normalizedBox;
+    final rect = Rect.fromPoints(
+      toOverlay(box.left, box.top),
+      toOverlay(box.right, box.bottom),
+    );
+
+    if (rect != _faceRect) setState(() => _faceRect = rect);
   }
 
   @override
   Widget build(BuildContext context) {
-    final img = _imageRect;
-    if (img == null) return const SizedBox.expand();
+    // Re-measure after every rebuild, once layout is done
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
 
-    final rect = Rect.fromLTWH(
-      img.left   + widget.normalizedBox.left   * img.width,
-      img.top    + widget.normalizedBox.top    * img.height,
-      widget.normalizedBox.width  * img.width,
-      widget.normalizedBox.height * img.height,
-    );
+    final rect = _faceRect;
+    if (rect == null) return const SizedBox.expand();
 
-    return CustomPaint(
-      painter: _HoverBoxPainter(rect),
-    );
+    return CustomPaint(painter: _HoverBoxPainter(rect));
   }
 }
 
