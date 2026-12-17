@@ -335,20 +335,22 @@ class _InfoView extends ConsumerWidget {
                                       return const SizedBox.shrink();
                                     }
                                     return GestureDetector(
-                                      onTap: () async { // todo potentially clean this up - it looks fragile
+                                      onTap: () async {
+                                        final gallery = ref.read(galleryBucketProvider.notifier);
+
                                         ref.read(selectedPersonProvider.notifier).select(person);
-                                        ref.read(galleryBucketProvider.notifier).loadCloud(personId: person.id);
+                                        gallery.loadCloud(personId: person.id);
+
                                         await Navigator.of(context).push(
                                           MaterialPageRoute(
                                             builder: (context) => Scaffold(
-                                              appBar: AppBar(
-                                                title: Text(person.name),
-                                              ),
+                                              appBar: AppBar(title: Text(person.name)),
                                               body: PersonPage(),
                                             ),
                                           ),
                                         );
-                                        ref.read(galleryBucketProvider.notifier).loadCloud();
+
+                                        gallery.loadCloud();
                                       },
                                       child: MouseRegion(
                                         onHover: (_) {

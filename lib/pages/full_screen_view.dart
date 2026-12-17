@@ -137,38 +137,7 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
                     height: MediaQuery.of(context).size.height,
                     child: Stack(
                       children: [
-                        Center(
-                          child: InteractiveViewer(
-                            child: active.imageSources.contains(ImageSource.immich)
-                              ? CachedNetworkImage(
-                                key: _imageKey,
-                                imageUrl: ref.read(immichConfigProvider).originalUrl(currentImage),
-                                httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
-                                fit: BoxFit.contain,
-                                placeholder: (_, _) => CachedNetworkImage(
-                                  imageUrl: ref.read(immichConfigProvider).thumbnailUrl(currentImage, size: 'thumbnail'),
-                                  httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
-                                  fit: BoxFit.cover,
-                                  errorWidget: (_, _, _) => const Icon(
-                                    Icons.broken_image,
-                                    color: Colors.white38,
-                                    size: 32,
-                                  ),
-                                ),
-                                errorWidget: (_, _, _) => const Icon(
-                                  Icons.broken_image,
-                                  color: Colors.white38,
-                                  size: 64,
-                                ),
-                              )
-                            : LocalAssetTile(
-                              key: _imageKey,
-                              asset: currentImage,
-                              preview: false,
-                            ),
-                          ),
-                        ),
-
+                        ImageViewer(active: active, imageKey: _imageKey, ref: ref, currentImage: currentImage),
                         Positioned(
                           top: 0,
                           bottom: 0,
@@ -537,6 +506,76 @@ class _FullscreenViewState extends ConsumerState<FullscreenView> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+class ImageViewer extends ConsumerStatefulWidget {
+  const ImageViewer({
+    super.key,
+    required this.active,
+    required this.imageKey,
+    required this.ref,
+    required this.currentImage,
+  });
+
+  final GalleryItem active;
+  final GlobalKey<State<StatefulWidget>> imageKey;
+  final WidgetRef ref;
+  final ImageAsset currentImage;
+
+  @override
+  ImageViewerState createState() => ImageViewerState();
+}
+
+class ImageViewerState extends ConsumerState<ImageViewer> {
+  final _transform = TransformationController();
+  bool _loadOriginal = false;
+
+  @override
+  void dispose() {
+    _transform.dispose();
+    super.dispose();
+  }
+
+  Widget _immichImage(String url, {Widget? placeholder}) => CachedNetworkImage(
+    imageUrl: url,
+    httpHeaders: {'x-api-key': ref.read(immichConfigProvider).apiKey},
+    fit: BoxFit.contain,
+    filterQuality: FilterQuality.medium,
+    placeholder: placeholder == null ? null : (_, _) => placeholder,
+    errorWidget: (_, _, _) =>
+        const Icon(Icons.broken_image, color: Colors.white38, size: 64),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return InteractiveViewer(
+      transformationController: _transform,
+      minScale: 1,
+      maxScale: 8,
+      onInteractionUpdate: (_) {
+        if (!_loadOriginal && _transform.value.getMaxScaleOnAxis() > 1.5) {
+          setState(() => _loadOriginal = true);
+        }
+      },
+      child: SizedBox.expand(
+        child: widget.active.imageSources.contains(ImageSource.immich)
+          ? Stack(
+              key: widget.imageKey,
+              fit: StackFit.expand,
+              children: [
+                _immichImage(
+                  ref.read(immichConfigProvider).thumbnailUrl(widget.currentImage, size: 'preview'),
+                  placeholder: _immichImage(
+                    ref.read(immichConfigProvider).thumbnailUrl(widget.currentImage),
+                  ),
+                ),
+                if (_loadOriginal)
+                  _immichImage(ref.read(immichConfigProvider).originalUrl(widget.currentImage)),
+              ],
+            )
+          : LocalAssetTile(key: widget.imageKey, asset: widget.currentImage, preview: false),
       ),
     );
   }
